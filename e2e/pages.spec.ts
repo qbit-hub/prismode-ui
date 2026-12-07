@@ -13,8 +13,11 @@ test("Pages pre-renders the complete catalog and publishes canonical sitemap URL
   request,
 }) => {
   const sitemap = await (await request.get("./sitemap.xml")).text();
+  const cname = await request.get("./CNAME");
+  expect(cname.status()).toBe(200);
+  expect(await cname.text()).toBe("prismode-ui.qbit.click\n");
   for (const { path } of [...navigation, ...families]) {
-    expect(sitemap).toContain(`https://qbit-hub.github.io/prismode-ui${path}`);
+    expect(sitemap).toContain(`https://prismode-ui.qbit.click${path}`);
   }
   const responses = await Promise.all(
     [...categories, ...families].map(async ({ path, label }) => {
@@ -72,17 +75,13 @@ test("Pages serves assets and refreshable component URLs without rewrites", asyn
       )
       .toBe(160);
   }
-  expect(
-    [...assets].every((path) => path.startsWith("/prismode-ui/assets/")),
-  ).toBe(true);
+  expect([...assets].every((path) => path.startsWith("/assets/"))).toBe(true);
   for (const type of [".css", ".js", ".png"])
     expect([...assets].some((path) => path.endsWith(type))).toBe(true);
-  expect(
-    (await request.get("/prismode-ui/components/layout/image-list/")).status(),
-  ).toBe(200);
-  expect((await request.get("/prismode-ui/assets/missing.js")).status()).toBe(
-    404,
+  expect((await request.get("/components/layout/image-list/")).status()).toBe(
+    200,
   );
+  expect((await request.get("/assets/missing.js")).status()).toBe(404);
   expect(failures).toEqual([]);
 });
 
@@ -321,7 +320,7 @@ test("Pages preserves legacy links, mobile keyboard navigation, search and histo
     .getByRole("link", { name: "Switch", exact: true });
   await expect(link).toBeFocused();
   await link.press("Enter");
-  await expect(page).toHaveURL(/\/prismode-ui\/components\/inputs\/switch\/$/);
+  await expect(page).toHaveURL(/\/components\/inputs\/switch\/$/);
   await expect(page.getByRole("switch", { name: "Enabled off" })).toBeVisible();
   await page.goBack();
   await expect(
@@ -340,7 +339,7 @@ test("Pages preserves legacy links, mobile keyboard navigation, search and histo
   ).toBeVisible();
   await expect(page.getByTestId("blur-stage")).toBeVisible();
   await page.getByRole("link", { name: "Documentation", exact: true }).click();
-  await expect(page).toHaveURL(/\/prismode-ui\/$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", { name: "Prismode UI" }),
   ).toBeVisible();

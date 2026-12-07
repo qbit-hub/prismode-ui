@@ -139,9 +139,9 @@ shows original clipping, corrected signed encoding, and blur-only output on a
 matched pattern.
 
 Run `bun run build:core` and `bun run dev` from the repository root. Open
-`http://127.0.0.1:3000/prismode-ui/` for the docs, **Optics lab** for the
+`http://127.0.0.1:3000/` for the docs, **Optics lab** for the
 comparison, or **Workbench** for the regression demos. The component catalog
-uses direct URLs such as `/prismode-ui/components/inputs/button/`.
+uses direct URLs such as `/components/inputs/button/`.
 
 ## Compatibility and accessibility
 
@@ -186,9 +186,9 @@ and recipes and 11 utilities from the [Material UI 9.5.0 component catalog](http
 The [gallery inventory](apps/docs/src/gallery-inventory.ts) defines the index
 and demo sections. Number Field, Menubar, and Transfer List use Core components
 and native controls. The gallery shares the existing design, seed, mode, and
-direction controls. The Docusaurus site is the only application workspace and
-builds to `apps/docs/build` for GitHub Pages. Use `bun run test:pages`
-to verify the static output under the project base path.
+direction controls. The Docusaurus site is the only application workspace; it outputs
+`apps/docs/build` for `https://prismode-ui.qbit.click/` with root base path `/`. Use `bun run test:pages`
+to verify the static output and canonical URLs.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). React/MUI remain upstream dependencies;
 Prismode adds themes and surfaces rather than forking a framework.

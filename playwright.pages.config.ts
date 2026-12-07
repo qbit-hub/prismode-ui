@@ -7,7 +7,7 @@ export default defineConfig({
   outputDir: "test-results/pages",
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4180/prismode-ui/",
+    baseURL: "http://127.0.0.1:4180/",
     trace: "retain-on-failure",
   },
   projects: [

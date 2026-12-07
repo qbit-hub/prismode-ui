@@ -12,7 +12,7 @@ const consumer =
     @media (prefers-color-scheme: dark) { .stage.flat { background: #191919; } }
   </style>
   <div id="root"></div>
-  <script type="module" src="/prismode-ui/__fixtures/package-buttons.js"></script></html>`;
+  <script type="module" src="/__fixtures/package-buttons.js"></script></html>`;
 
 function paint(button: Locator, pseudo?: "::before" | "::after") {
   return button.evaluate((element, pseudo) => {

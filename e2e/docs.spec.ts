@@ -410,7 +410,7 @@ test("Appearance dismisses outside and on navigation, and Escape restores focus"
     .getByRole("navigation", { name: "Documentation" })
     .getByRole("link", { name: "Overview", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/prismode-ui\/$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(mode).toBeHidden();
   await expect(page.getByRole("main")).toBeFocused();
 

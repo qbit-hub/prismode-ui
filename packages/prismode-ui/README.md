@@ -141,7 +141,7 @@ shows original clipping, corrected signed encoding, and blur-only output on a
 matched pattern.
 
 Run `bun run build:core` and `bun run dev` from the repository root. Open
-`http://127.0.0.1:3000/prismode-ui/` for the docs, **Optics lab** for the
+`http://127.0.0.1:3000/` for the docs, **Optics lab** for the
 comparison, or **Workbench** for the regression demos.
 
 ## Compatibility and accessibility

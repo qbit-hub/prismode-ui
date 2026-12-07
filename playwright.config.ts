@@ -15,7 +15,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4178/prismode-ui/",
+    baseURL: "http://127.0.0.1:4178/",
     trace: "retain-on-failure",
   },
   projects: [

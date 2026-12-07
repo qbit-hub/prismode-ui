@@ -3,7 +3,7 @@ import { stat, readFile } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const base = "/prismode-ui/";
+const base = "/";
 const root = fileURLToPath(new URL("../apps/docs/build/", import.meta.url));
 const mime = {
   ".html": "text/html",
@@ -21,7 +21,7 @@ export async function startPages(port = 4180, fixtures) {
       const path = decodeURIComponent(
         new URL(request.url, "http://127.0.0.1").pathname,
       );
-      if (path === base.slice(0, -1)) {
+      if (base !== "/" && path === base.slice(0, -1)) {
         response.writeHead(308, { location: base }).end();
         return;
       }
@@ -29,7 +29,7 @@ export async function startPages(port = 4180, fixtures) {
         response.writeHead(404).end();
         return;
       }
-      const local = path.slice(base.length);
+      const local = path.slice(base === "/" ? 1 : base.length);
       const fixture = fixtures?.get(local);
       if (fixture) {
         response.writeHead(200, { "content-type": mime[".js"] });

@@ -36,7 +36,7 @@ remaining manual checks.
 
 Build with `bun run build`, then run `bun run test:pages` for the static smoke.
 `bun run preview:pages` serves only the generated files at
-`http://127.0.0.1:4180/prismode-ui/`. Component pages have their own generated
+`http://127.0.0.1:4180/`. Component pages have their own generated
 `index.html` files for hard refreshes. Stop the preview before running the smoke, which owns the
 same port. To install and run the portability smoke locally, use
 `bunx playwright install firefox webkit`, then set `PLAYWRIGHT_ENGINE` to
@@ -44,8 +44,8 @@ same port. To install and run the portability smoke locally, use
 
 After local acceptance and review, land the changes through the repository's
 normal branch protection and CI process. A maintainer with appropriate access
-sets **Settings → Pages → Source** to **GitHub Actions**, confirms the canonical
-repository, default branch, and `github-pages` environment protections, then
+sets **Settings → Pages → Source** to **GitHub Actions**, confirms the custom domain
+`prismode-ui.qbit.click`, HTTPS enforcement, default branch, and `github-pages` environment protections, then
 explicitly runs the **Publish documentation to GitHub Pages** workflow on the
 default branch. The separate deployment job reports the real URL. Check the
 home, a component deep link on hard refresh, assets, and search there. The

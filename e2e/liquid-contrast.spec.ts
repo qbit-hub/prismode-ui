@@ -12,7 +12,7 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
   .pattern { background: repeating-linear-gradient(125deg, #fff 0 22px, #6f7988 23px 41px, #101114 42px 59px, #e9c3a1 60px 78px); }
   .overlay.MuiPaper-root { width: 235px; max-width: none; }
   .overlay.drawer .content { margin-block-start: 100px; }
-</style><div id="root"></div><script type="module" src="/prismode-ui/__fixtures/liquid-contrast.js"></script>`;
+</style><div id="root"></div><script type="module" src="/__fixtures/liquid-contrast.js"></script>`;
 
 const surfaceBackdrops = ["#ffffff", "#101114", "#6f7988", "#e9c3a1"];
 const buttonBackdrops = ["#ffffff", "#000000", "#6f7988", "#e9c3a1"];
