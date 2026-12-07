@@ -190,40 +190,22 @@ describe("documentation inventory and typed source", () => {
         "node_modules/@qbit.click/prismode-ui/dist/index.d.ts",
       );
       const canonicalPath = (filename: string) => {
-        const resolved = ts.sys.resolvePath(filename).replaceAll("\\", "/");
+        const resolved = (
+          ts.sys.realpath?.(filename) ?? ts.sys.resolvePath(filename)
+        ).replaceAll("\\", "/");
         return ts.sys.useCaseSensitiveFileNames
           ? resolved
           : resolved.toLowerCase();
       };
-      const declarationLoaded = program
-        .getSourceFiles()
-        .some(
-          (sourceFile) =>
-            canonicalPath(sourceFile.fileName) ===
-            canonicalPath(declarationPath),
-        );
-      const resolvedModule = ts.resolveModuleName(
-        "@qbit.click/prismode-ui",
-        entry,
-        program.getCompilerOptions(),
-        ts.sys,
-      ).resolvedModule;
-      const loadedPackageFiles = program
-        .getSourceFiles()
-        .map(({ fileName }) => fileName)
-        .filter((fileName) => fileName.toLowerCase().includes("prismode-ui"));
+      // Windows may expose the same temporary path through 8.3 and long names.
       expect(
-        declarationLoaded,
-        JSON.stringify(
-          {
-            declarationPath,
-            declarationExists: ts.sys.fileExists(declarationPath),
-            resolvedModule,
-            loadedPackageFiles,
-          },
-          null,
-          2,
-        ),
+        program
+          .getSourceFiles()
+          .some(
+            (sourceFile) =>
+              canonicalPath(sourceFile.fileName) ===
+              canonicalPath(declarationPath),
+          ),
       ).toBe(true);
       const problems = ts.getPreEmitDiagnostics(program);
       expect(
