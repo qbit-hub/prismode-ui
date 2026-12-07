@@ -195,14 +195,35 @@ describe("documentation inventory and typed source", () => {
           ? resolved
           : resolved.toLowerCase();
       };
+      const declarationLoaded = program
+        .getSourceFiles()
+        .some(
+          (sourceFile) =>
+            canonicalPath(sourceFile.fileName) ===
+            canonicalPath(declarationPath),
+        );
+      const resolvedModule = ts.resolveModuleName(
+        "@qbit.click/prismode-ui",
+        entry,
+        program.getCompilerOptions(),
+        ts.sys,
+      ).resolvedModule;
+      const loadedPackageFiles = program
+        .getSourceFiles()
+        .map(({ fileName }) => fileName)
+        .filter((fileName) => fileName.toLowerCase().includes("prismode-ui"));
       expect(
-        program
-          .getSourceFiles()
-          .some(
-            (sourceFile) =>
-              canonicalPath(sourceFile.fileName) ===
-              canonicalPath(declarationPath),
-          ),
+        declarationLoaded,
+        JSON.stringify(
+          {
+            declarationPath,
+            declarationExists: ts.sys.fileExists(declarationPath),
+            resolvedModule,
+            loadedPackageFiles,
+          },
+          null,
+          2,
+        ),
       ).toBe(true);
       const problems = ts.getPreEmitDiagnostics(program);
       expect(
