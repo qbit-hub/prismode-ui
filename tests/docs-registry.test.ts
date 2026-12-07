@@ -185,11 +185,25 @@ describe("documentation inventory and typed source", () => {
         verbatimModuleSyntax: true,
         types: [],
       });
+      const declarationPath = join(
+        root,
+        "node_modules/@qbit.click/prismode-ui/dist/index.d.ts",
+      );
+      const canonicalPath = (filename: string) => {
+        const resolved = ts.sys.resolvePath(filename).replaceAll("\\", "/");
+        return ts.sys.useCaseSensitiveFileNames
+          ? resolved
+          : resolved.toLowerCase();
+      };
       expect(
-        program.getSourceFile(
-          join(root, "node_modules/@qbit.click/prismode-ui/dist/index.d.ts"),
-        ),
-      ).toBeDefined();
+        program
+          .getSourceFiles()
+          .some(
+            (sourceFile) =>
+              canonicalPath(sourceFile.fileName) ===
+              canonicalPath(declarationPath),
+          ),
+      ).toBe(true);
       const problems = ts.getPreEmitDiagnostics(program);
       expect(
         ts.formatDiagnostics(problems, {
