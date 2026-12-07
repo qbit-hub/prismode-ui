@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -113,6 +113,33 @@ describe("provider integration", () => {
     expect(styles["@media (prefers-reduced-motion: reduce)"]).toMatchObject({
       animation: "none",
     });
+  });
+  it("keeps native links, icon content and forwarded refs in Liquid Glass", () => {
+    const linkRef = createRef<HTMLAnchorElement>();
+    const surfaceRef = createRef<HTMLDivElement>();
+    render(
+      <PrismodeProvider initialDesignSystem="liquidGlass" storageKey={null}>
+        <GlassSurface ref={surfaceRef} data-testid="surface">
+          <Button
+            ref={linkRef}
+            href="/details"
+            size="small"
+            color="secondary"
+            startIcon={<svg aria-hidden="true" data-testid="icon" />}
+          >
+            Details
+          </Button>
+        </GlassSurface>
+      </PrismodeProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Details" });
+    expect(linkRef.current).toBe(link);
+    expect(surfaceRef.current).toBe(screen.getByTestId("surface"));
+    expect(link).toHaveAttribute("href", "/details");
+    expect(link).toHaveClass("MuiButton-sizeSmall", "MuiButton-colorSecondary");
+    expect(link).toContainElement(screen.getByTestId("icon"));
+    link.focus();
+    expect(link).toHaveFocus();
   });
   it("requires a provider for the hook", () =>
     expect(() => render(<Consumer />)).toThrow(

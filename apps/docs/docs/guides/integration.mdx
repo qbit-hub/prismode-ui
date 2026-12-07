@@ -1,0 +1,55 @@
+---
+slug: /integration
+title: Theming and integration
+hide_table_of_contents: true
+---
+
+import Link from "@docusaurus/Link";
+
+## Theme, mode, and seed
+
+<p>
+  The provider exposes mounted state for design, mode, and the six-digit HCT
+  seed. Mode follows the OS in System and can persist in local storage. The seed
+  drives semantic colors. Liquid Glass maintains neutral content colors around
+  those accents.
+</p>
+
+## Slots and overrides
+
+<p>
+  Use MUI props, slots, and <code>sx</code> for application overrides. A stable{" "}
+  <code>transformTheme</code> can adjust the entire theme. Choose an ordinary
+  Paper for content and let Menu, Dialog, and the other functional slots own
+  their default panel treatments.
+</p>
+
+## RTL and portals
+
+<p>
+  Set <code>dir</code> on your application wrapper, provide MUI’s direction
+  through <code>transformTheme</code>, and configure an Emotion cache with the
+  RTL Stylis plugin. Pass direction to the paper slots of portaled overlays
+  because they render outside the wrapper.
+</p>
+
+## SSR and capability
+
+<p>
+  <code>createPrismodeTheme()</code> is deterministic without a DOM and
+  standalone System initializes as Light. With the provider, browser effects add
+  refraction after mount in supported Chromium. Firefox and WebKit use ordinary
+  tinted backdrop blur where available. Unsupported blur and reduced
+  transparency use solid paint. Forced colors uses system colors. Reduced motion
+  keeps focus and layout stable.
+</p>
+
+<p>
+  Verify WCAG contrast on your actual backdrop. Clear is opt-in and the package
+  has no universal luminance sampler. For framework SSR, use your app’s Emotion
+  style extraction and mode initialization strategy.
+</p>
+
+<p>
+  <Link to="/optics-lab/">Compare refraction and blur in the optics lab</Link>
+</p>

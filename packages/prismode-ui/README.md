@@ -69,10 +69,12 @@ export function App() {
   Initial props initialize state. SSR and the first render resolve system to light;
   after mounting, system follows the OS preference and subsequent changes.
 - `createPrismodeTheme({ designSystem, seed, mode })`: a standalone MUI theme.
-  Material 3 returns the original upstream light or dark Theme without token
-  reinterpretation. Standalone system resolves to light; use the provider for live mode.
+  Material 3 uses the upstream light or dark theme with a narrow `MuiSwitch`
+  compatibility override. Standalone system resolves to light; use the provider for live mode.
+  Liquid Glass uses adaptive gray tones for exact grayscale seeds, including
+  black and white. Material 3 keeps its upstream seed palette policy.
 - `GlassSurface`: div-based MUI Box, forwarding its ref and accepting Box props,
-  `sx`, and `enhanced` for stronger blur and a static reflective gradient.
+  `sx`, and `enhanced` for a stronger surface treatment.
 - `generateColorTokens(seed, 'light' | 'dark')`, `generateAllTokens(seed)`:
   MD3 functional roles. Seeds must be six-digit hex strings; invalid input throws.
 - Exported types include `DesignSystem`, `ColorMode`, `ResolvedMode`,
@@ -84,12 +86,15 @@ md3-next@0.1.3, vendored in `src/vendor/md3-next` in the library. The SHA256SUMS
 manifest and portable hash test protect their original bytes. `createMD3Theme`,
 `MD3Provider`, `useMD3`, `md3Typography`, `md3ComponentOverrides`, `NavigationRail`,
 `SegmentedButton`, and `SearchBar` are also available through
-`@qbit.click/prismode-ui/md3-next`, with their upstream public types. Liquid Glass
-is separate original Prismode styling; GlassSurface works with either system.
+`@qbit.click/prismode-ui/md3-next`, with their upstream public types and behavior.
+The Prismode Material 3 theme centers the Switch thumb inside its track in both
+sizes and preserves distinct disabled paint. The override is confined to
+`MuiSwitch`. Liquid Glass is separate original Prismode styling, and GlassSurface
+works with either system.
 
 Switching preserves mounted component state. The library has no direction option,
 RTL exports, RTL cache, RTL dependencies, or document direction/color-scheme mutations.
-RTL belongs to the consuming application. The playground demonstrates the official
+RTL belongs to the consuming application. The Workbench demonstrates the official
 MUI setup: an application-owned Emotion CacheProvider with `createCache`,
 `stylisPlugins: [prefixer, rtlPlugin]` from `stylis` and `@mui/stylis-plugin-rtl`,
 a `dir="rtl"` wrapper, and `transformTheme={(theme) => ({ ...theme, direction: "rtl" })}`.
@@ -105,14 +110,47 @@ MUI 9 removed some slots used by the original MD3Next source, including Alert
 slots are ignored at runtime. Pixel parity with MD3Next under its original MUI
 version is not guaranteed. Vendor sources are never rewritten to conceal this limitation.
 
+## Liquid Glass materials and references
+
+The [Apple HIG material hierarchy](https://developer.apple.com/design/human-interface-guidelines/materials#Liquid-Glass) informs the design. The [source documentation](https://github.com/qbit-hub/prismode-ui/tree/main/apps/docs) includes the family inventory and examples. The [design review](https://github.com/qbit-hub/prismode-ui/blob/main/docs/design-review.md) records the reference decisions and browser checks in the reviewed source.
+
+| Role                  | Package treatment                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces and controls | Paper, Card, AppBar, fields, and selection controls follow the glass recipe for their individual MUI slots.                                  |
+| Overlays              | Menu, Autocomplete, Popover, Dialog, Drawer, Snackbar, and Tooltip use their own tinted surfaces. MUI manages placement, focus, and portals. |
+| Clear                 | Set `data-prismode-glass="clear"` on a standalone Button to add a neutral veil, or place a `GlassSurface` over a controlled backdrop.        |
+
+Standalone Buttons use separate backdrop, rim, and foreground layers from the
+[DALIM LiquidButton reference](https://github.com/dalim-in/dalim/blob/edca0e566a2570cad00d8026200d854356403225/apps/ui/registry/default/ui/button.tsx).
+The filter uses displacement scale 70 and a 4 px final blur. Ordinary
+`contained` and `text` buttons rest on a transparent rim fill, destructive
+`contained` retains its error fill, `outlined` uses the theme paper and a
+boundary, `tonal` adds a tint, and `elevated` adds a cast shadow. Button groups
+keep native MUI joins. The Lab shows the transparent comparison at 56 px.
+
+The [Liquefy lens engine](https://github.com/liquefy-ui/liquefy-ui/tree/079981f2710a51af7805966bea3d7d25d8f6da0f)
+drives per-slot surface, control, and panel profiles. The browser enables up to
+12 visible Liquefy lenses per provider, prioritizes bars and overlays, and
+releases offscreen filters. Standalone Buttons share a separate DALIM filter.
+
+`GlassSurface` uses an independently implemented rounded-rectangle SDF with
+signed displacement encoding and a raster cap of 512 px per side. The original
+Appendix A provenance and redistribution terms could not be verified.
+`enhanced` adds a subtle veil over the signed corner displacement. The Optics Lab
+shows original clipping, corrected signed encoding, and blur-only output on a
+matched pattern.
+
+Run `bun run build:core` and `bun run dev` from the repository root. Open
+`http://127.0.0.1:3000/prismode-ui/` for the docs, **Optics lab** for the
+comparison, or **Workbench** for the regression demos.
+
 ## Compatibility and accessibility
 
 Targets modern evergreen Chrome/Edge, Firefox and Safari with CSS variables.
-Backdrop blur requires `backdrop-filter` or its WebKit equivalent. Without it,
-surfaces remain solid. Liquid Glass is a web-only Prismode adaptation of an MIT-licensed
-cult/ui decorative glass highlight (see NOTICE.md), using
-translucency, bounded blur and specular gradients, without native Apple refraction,
-background sampling or distortion. No CDN or external fonts are required.
+Liquid Glass uses SVG backdrop displacement in supported Chromium browsers, and
+static glass styling when refraction isn't available. Without backdrop filters,
+surfaces remain solid. This is an original web integration, not an Apple-native
+material. No CDN or external fonts are required.
 
 Solid fallback rules honor reduced transparency and forced colors; reduced motion
 removes surface animations/transitions. Controls retain MUI keyboard behavior and
@@ -121,9 +159,8 @@ screen reader, zoom and user preferences before shipping. HCT roles do not ensur
 contrast for arbitrary content or custom `sx`. This is a themed subset of MUI,
 not complete Material 3 specification conformance or a native Apple engine.
 
-Imports and server rendering require no DOM globals. For production SSR, integrate
-Emotion cache/style extraction and an application mode initialization strategy in your framework
-to avoid hydration flashes; the playground is a client-rendered example.
+Imports and server rendering require no DOM globals. The documentation site
+pre-renders MUI and Emotion styles and restores the saved color mode when it hydrates.
 
 ## Development
 
@@ -138,8 +175,8 @@ bun run smoke
 bun run test:e2e
 ```
 
-Build before opening the playground: its workspace dependency resolves the package
-exports in `dist`. CI installs Chromium; local E2E requires an existing Playwright
+Build the package before opening the documentation or Workbench. Its workspace
+dependency resolves the package exports in `dist`. CI installs Chromium. Local E2E requires an existing Playwright
 Chromium installation (or `PLAYWRIGHT_CHANNEL=chrome` with installed Chrome).
 The smoke check packs and imports the actual archive offline, reusing installed
 third-party dependencies. It does not prove a fresh registry dependency install.

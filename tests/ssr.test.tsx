@@ -17,6 +17,8 @@ it("imports and renders both systems without browser globals", () => {
       </PrismodeProvider>,
     );
     expect(html).toContain("Server content");
+    expect(html).not.toContain("<feDisplacementMap");
+    expect(html).not.toContain("data:image/png");
   }
 });
 it("emits original MD3 variant colors inside application-owned direction", () => {

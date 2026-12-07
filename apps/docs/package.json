@@ -1,0 +1,34 @@
+{
+  "name": "@prismode/docs",
+  "private": true,
+  "scripts": {
+    "dev": "docusaurus start --host 127.0.0.1 --no-open",
+    "build": "docusaurus build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-classic": "3.10.2",
+    "@docusaurus/theme-common": "3.10.2",
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@mdx-js/react": "^3.0.0",
+    "@mui/material": "9.5.0",
+    "@mui/stylis-plugin-rtl": "^7.3.0",
+    "@qbit.click/prismode-ui": "workspace:*",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "stylis": "^4.3.6"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@types/stylis": "^4.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

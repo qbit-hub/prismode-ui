@@ -8,16 +8,21 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "bun run --filter @qbit.click/prismode-ui build && bun run --filter @prismode/playground build",
-    "typecheck": "tsc --noEmit",
+    "build": "bun run build:core && bun run build:docs",
+    "build:core": "bun run --filter @qbit.click/prismode-ui build",
+    "build:docs": "bun run --filter @prismode/docs build",
+    "typecheck": "tsc --noEmit && bun run --filter @prismode/docs typecheck",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "dev": "bun run --filter @prismode/playground dev",
+    "test:pages": "playwright test --config playwright.pages.config.ts",
+    "preview:pages": "node scripts/serve-pages.mjs",
+    "dev": "bun run --filter @prismode/docs dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "smoke": "bun scripts/pack-smoke.mjs"
   },
   "devDependencies": {
+    "@qbit.click/prismode-ui": "workspace:*",
     "@mui/material": "9.5.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",

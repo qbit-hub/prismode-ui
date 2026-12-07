@@ -35,8 +35,22 @@ describe("Liquid Glass MUI overlay contract", () => {
         expect(paint, key).not.toHaveProperty(key);
         expect(menuPaper, key).not.toHaveProperty(key);
       }
-      expect(menuPaper).toHaveProperty("borderRadius", 16);
-      expect(paint).not.toHaveProperty("backdropFilter");
+      expect(menuPaper).toHaveProperty("borderRadius", "16px");
+      expect(menuPaper["--prismode-optic-profile"]).toBe("surface");
+      expect(
+        menuPaper[
+          "@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))"
+        ],
+      ).toMatchObject({
+        backdropFilter: expect.stringContaining("var(--lq-lens, )"),
+      });
+      expect(paint.backgroundColor).toBe(dark ? "#202630" : "#f4f7fc");
+      for (const key of [
+        "backgroundImage",
+        "backdropFilter",
+        "WebkitBackdropFilter",
+      ])
+        expect(paint).not.toHaveProperty(key);
       expect(
         paint[
           "@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))"

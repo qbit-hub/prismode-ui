@@ -1,5 +1,5 @@
-import { StrictMode, useCallback, useMemo, useState } from "react";
-import { createRoot } from "react-dom/client";
+import { useState } from "react";
+import Link from "@docusaurus/Link";
 import {
   Alert,
   AppBar,
@@ -32,21 +32,15 @@ import {
 } from "@mui/material";
 import {
   GlassSurface,
-  PrismodeProvider,
   usePrismode,
   type ColorMode,
   type DesignSystem,
 } from "@qbit.click/prismode-ui";
-import { CacheProvider } from "@emotion/react";
-import createCache from "@emotion/cache";
-import rtlPlugin from "@mui/stylis-plugin-rtl";
-import { prefixer } from "stylis";
-import type { Theme } from "@mui/material/styles";
-import "./style.css";
+import { ComponentGallery } from "./component-gallery";
 type Direction = "ltr" | "rtl";
 const english = (text: React.ReactNode) => <bdi dir="ltr">{text}</bdi>;
 
-function Showcase({
+export function Showcase({
   direction,
   onDirection,
 }: {
@@ -69,6 +63,8 @@ function Showcase({
   const [favorite, setFavorite] = useState(false);
   return (
     <Box
+      data-prismode-demo={designSystem}
+      data-prismode-mode={resolvedMode}
       sx={{
         minHeight: "100vh",
         bgcolor: "background.default",
@@ -87,7 +83,7 @@ function Showcase({
         </Toolbar>
       </AppBar>
       <Box
-        component="main"
+        component="div"
         sx={{ maxWidth: 1100, mx: "auto", p: { xs: 2, md: 4 } }}
       >
         <Typography
@@ -103,6 +99,9 @@ function Showcase({
           Explore Material 3 color and an original glass treatment. Your work
           stays in place as the theme changes.
         </Typography>
+        <Button href="#component-index" sx={{ mb: 2 }}>
+          {english("Browse Core components")}
+        </Button>
         <Paper
           component="section"
           aria-label="Theme controls"
@@ -222,6 +221,9 @@ function Showcase({
                   {english("Text")}
                 </Button>
                 <Button variant="outlined">{english("Outlined")} </Button>
+                <Button variant="contained" color="error">
+                  {english("Destructive")}
+                </Button>
                 <Button disabled variant="tonal">
                   {english("Unavailable")}{" "}
                 </Button>
@@ -324,8 +326,8 @@ function Showcase({
                 component="p"
                 sx={{ mb: 2 }}
               >
-                Static reflections and bounded backdrop blur. Readable solid
-                surfaces when transparency is unavailable or reduced.
+                The lens bends the pattern behind its rim. The content stays
+                sharp, with solid colors when transparency is reduced.
               </Typography>
               <Button variant="contained" onClick={() => setOpen(true)}>
                 {english("Explore surface")}{" "}
@@ -333,6 +335,19 @@ function Showcase({
             </GlassSurface>
           </div>
         </div>
+        {designSystem === "liquidGlass" && (
+          <Button
+            component={Link}
+            to={`/optics-lab/${resolvedMode}/`}
+            sx={{ mt: 2 }}
+          >
+            Compare Liquid Glass optics
+          </Button>
+        )}
+        <Button component={Link} to="/" sx={{ mt: 2 }}>
+          Documentation home
+        </Button>
+        <ComponentGallery direction={direction} />
         <Typography
           dir="ltr"
           className="english"
@@ -340,8 +355,9 @@ function Showcase({
           variant="body2"
           sx={{ mt: 4 }}
         >
-          Independent open-source project. Apple-inspired web approximation; no
-          native refraction or affiliation with Apple or Google.
+          Independent open-source project. Web refraction from documented
+          references; no native Apple implementation or affiliation with Apple
+          or Google.
         </Typography>
       </Box>
       <Dialog
@@ -365,33 +381,3 @@ function Showcase({
     </Box>
   );
 }
-function App() {
-  const [direction, setDirection] = useState<Direction>("ltr");
-  // Official MUI setup is owned entirely by this consuming application.
-  const cache = useMemo(
-    () =>
-      createCache({
-        key: `playground-${direction}`,
-        stylisPlugins: direction === "rtl" ? [prefixer, rtlPlugin] : [prefixer],
-      }),
-    [direction],
-  );
-  const transformTheme = useCallback(
-    (theme: Theme): Theme => ({ ...theme, direction }),
-    [direction],
-  );
-  return (
-    <CacheProvider value={cache}>
-      <div dir={direction} data-playground-root>
-        <PrismodeProvider transformTheme={transformTheme}>
-          <Showcase direction={direction} onDirection={setDirection} />
-        </PrismodeProvider>
-      </div>
-    </CacheProvider>
-  );
-}
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createPrismodeTheme } from "../packages/prismode-ui/src/theme";
 import { createMD3Theme } from "../packages/prismode-ui/src/md3-next";
 describe("original MD3Next themes", () => {
-  it.each(["#6750A4", "#0088ff", "#ff0000"])(
-    "matches upstream output for %s",
+  it.each(["#6750A4", "#0088ff", "#ff0000", "#777777"])(
+    "matches upstream output outside the Switch compatibility override for %s",
     (seed) => {
       const upstream = createMD3Theme({ seed });
       for (const mode of ["light", "dark"] as const) {
@@ -21,7 +21,31 @@ describe("original MD3Next themes", () => {
         for (const size of [0, 1, 12, 14, 16, 24, 57, 96, -4, 12.5]) {
           expect(pxToRem(size)).toBe(upstreamPxToRem(size));
         }
-        expect(actual.components).toEqual(upstream[mode].components);
+        const { MuiSwitch, ...components } = actual.components!;
+        const { MuiSwitch: upstreamSwitch, ...upstreamComponents } =
+          upstream[mode].components!;
+        expect(components).toEqual(upstreamComponents);
+        expect(MuiSwitch).toEqual({
+          ...upstreamSwitch,
+          styleOverrides: {
+            ...upstreamSwitch?.styleOverrides,
+            track: [
+              upstreamSwitch?.styleOverrides?.track,
+              { boxSizing: "border-box" },
+            ],
+            switchBase: [
+              upstreamSwitch?.styleOverrides?.switchBase,
+              {
+                top: "50%",
+                translate: "0 -50%",
+                "&.Mui-disabled .MuiSwitch-thumb": { opacity: 0.6 },
+                "&.Mui-checked.Mui-disabled + .MuiSwitch-track": {
+                  opacity: 0.38,
+                },
+              },
+            ],
+          },
+        });
         expect(actual.shape).toEqual(upstream[mode].shape);
         const tokens = upstream.tokens[mode];
         expect(actual.components?.MuiButton?.styleOverrides).toMatchObject({

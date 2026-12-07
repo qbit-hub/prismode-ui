@@ -8,7 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import { ThemeProvider, type Theme } from "@mui/material/styles";
-import { createPrismodeTheme } from "./theme";
+import { createPrismodeThemeWithOptics } from "./theme";
+import { DalimButtonFilter } from "./dalim-button-filter";
+import {
+  createOpticId,
+  supportsReferenceOptics,
+  useReferenceOptics,
+} from "./reference-optics";
 import type { ColorMode, DesignSystem, ResolvedMode } from "./types";
 export interface PrismodeContextValue {
   designSystem: DesignSystem;
@@ -30,6 +36,8 @@ export interface PrismodeProviderProps {
   transformTheme?: (theme: Theme) => Theme;
 }
 const Context = createContext<PrismodeContextValue | null>(null);
+const OpticContext = createContext(false);
+export const useLiquidGlass = () => useContext(OpticContext);
 const isMode = (value: unknown): value is ColorMode =>
   value === "light" || value === "dark" || value === "system";
 export function PrismodeProvider({
@@ -89,14 +97,26 @@ export function PrismodeProvider({
     updateSeed(next);
   }, []);
   const resolvedMode = mode === "system" ? systemMode : mode;
+  // Allocate per-document IDs after hydration, including when multiple React
+  // roots use the same server identifier prefix.
+  const [owner, setOwner] = useState<string>();
+  const glass = designSystem === "liquidGlass";
+  useEffect(() => {
+    if (glass && !owner && supportsReferenceOptics())
+      setOwner(createOpticId(document, "dalim"));
+  }, [glass, owner]);
+  useReferenceOptics(owner, glass);
   const theme = useMemo(() => {
-    const base = createPrismodeTheme({
-      designSystem,
-      seed,
-      mode: resolvedMode,
-    });
+    const base = createPrismodeThemeWithOptics(
+      {
+        designSystem,
+        seed,
+        mode: resolvedMode,
+      },
+      owner,
+    );
     return transformTheme ? transformTheme(base) : base;
-  }, [designSystem, seed, resolvedMode, transformTheme]);
+  }, [designSystem, seed, resolvedMode, transformTheme, owner]);
   const value = useMemo(
     () => ({
       designSystem,
@@ -111,7 +131,12 @@ export function PrismodeProvider({
   );
   return (
     <Context.Provider value={value}>
-      <ThemeProvider theme={theme}>{children}</ThemeProvider>
+      <OpticContext.Provider value={glass}>
+        <ThemeProvider theme={theme}>
+          {glass && owner && <DalimButtonFilter id={owner} />}
+          {children}
+        </ThemeProvider>
+      </OpticContext.Provider>
     </Context.Provider>
   );
 }

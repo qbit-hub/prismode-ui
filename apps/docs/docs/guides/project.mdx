@@ -1,0 +1,45 @@
+---
+slug: /project
+title: Project and contribution
+hide_table_of_contents: true
+---
+
+import Link from "@docusaurus/Link";
+export const repository = "https://github.com/qbit-hub/prismode-ui";
+
+<p>
+  Prismode is an independent MIT implementation for the web. Apple’s published
+  design guidance informs material and interaction choices. Prismode uses web
+  filters and standard browser interactions, and has no affiliation with Apple.
+</p>
+
+<p>
+  <a href={repository}>GitHub repository</a> ·{" "}
+  <a href={`${repository}/issues`}>Support and issues</a> ·{" "}
+  <a href={`${repository}/blob/main/LICENSE`}>License</a> ·{" "}
+  <a href={`${repository}/blob/main/NOTICE.md`}>Attribution and notices</a>
+</p>
+
+## Contribute to the docs
+
+<p>
+  The docs and workbench are under <code>apps/docs</code>. Families come from{" "}
+  <code>gallery-inventory.ts</code>, roles and references from{" "}
+  <code>material-coverage.ts</code>, and example code from the same modules the
+  docs render. Unit tests live in <code>tests</code> and browser checks in{" "}
+  <code>e2e</code>.
+</p>
+
+## Pages publishing
+
+<p>
+  The Pages runbook describes enabling the GitHub Actions source, checking the
+  static build, dispatching a reviewed default-branch result, and rolling back.
+  This source preview does not establish a public deployment.
+</p>
+
+<p>
+  <a href={`${repository}/blob/main/CONTRIBUTING.md`}>Contributor workflow</a>
+</p>
+
+<Link to="/workbench/">Open interactive workbench</Link>

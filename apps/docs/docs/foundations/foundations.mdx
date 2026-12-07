@@ -1,0 +1,56 @@
+---
+slug: /foundations
+title: Material foundations
+hide_table_of_contents: true
+---
+
+<p>
+  Glass establishes an interactive layer above content. Paper, Card, controls,
+  and overlays each have their own material treatment.
+</p>
+
+## Regular, Clear, and content
+
+<dl className="docs-definitions">
+  <dt>Regular</dt>
+  <dd>
+    Bars and text-bearing overlays use slot-specific tint and blur. Menus and
+    drawers use more blur than inline controls.
+  </dd>
+  <dt>Clear</dt>
+  <dd>
+    Use a deliberate backdrop and verify both extremes of contrast. Request it
+    on a bounded button with <code>data-prismode-glass="clear"</code>, or use{" "}
+    <code>GlassSurface</code> over controlled content.
+  </dd>
+  <dt>Content and semantic fill</dt>
+  <dd>
+    Stable surfaces, text, pictures, and field state live on the content layer.
+    Reserve filled accents for primary actions, selection, and semantic
+    feedback.
+  </dd>
+  <dt>Transient highlights</dt>
+  <dd>
+    Sliders and switches get a brief local thumb highlight during input. The hit
+    area, focus geometry, and value do not move with that paint.
+  </dd>
+</dl>
+
+## Use role and shape together
+
+<p>
+  Menus, fields, bars, and panels use related corner sizes. A shared surface
+  groups navigation. A separate scroll-edge gradient helps maintain separation
+  when content passes behind a sticky bar. The web implementation uses bounded
+  tint and filters in place of native backdrop sampling and optical adaptation.
+</p>
+
+<p>
+  <a href="https://developer.apple.com/design/human-interface-guidelines/materials#Liquid-Glass">
+    Apple HIG · Liquid Glass
+  </a>{" "}
+  ·{" "}
+  <a href="https://developer.apple.com/videos/play/wwdc2025/356/">
+    WWDC · Get to know the new design system
+  </a>
+</p>

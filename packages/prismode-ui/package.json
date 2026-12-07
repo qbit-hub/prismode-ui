@@ -36,6 +36,7 @@
     "@emotion/styled": "^11.14.0"
   },
   "dependencies": {
+    "@liquefy-ui/core": "1.2.0",
     "@material/material-color-utilities": "^0.3.0"
   },
   "publishConfig": {

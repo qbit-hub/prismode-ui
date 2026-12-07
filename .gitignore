@@ -4,4 +4,6 @@ dist/
 playwright-report/
 test-results/
 coverage/
+.docusaurus/
+apps/docs/build/
 *.tgz

@@ -5,5 +5,7 @@ bun.lock
 playwright-report
 test-results
 coverage
+.docusaurus
+apps/docs/build
 
 packages/prismode-ui/src/vendor/md3-next/

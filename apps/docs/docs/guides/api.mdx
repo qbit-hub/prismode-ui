@@ -1,0 +1,96 @@
+---
+slug: /api
+title: API reference
+hide_table_of_contents: true
+---
+
+import { GlassSurface } from "@qbit.click/prismode-ui";
+import { CodeSample } from "@site/src/docs-example";
+
+## Main entrypoint
+
+<dl className="docs-definitions">
+  <dt>
+    <code>PrismodeProvider</code> · <code>PrismodeProviderProps</code>
+  </dt>
+  <dd>
+    Wrap children with a mounted theme and optical lifecycle. Defaults are{" "}
+    <code>initialDesignSystem="material3"</code>,{" "}
+    <code>initialMode="system"</code>, <code>initialSeed="#6750A4"</code>, and{" "}
+    <code>storageKey="prismode-mode"</code>. Pass <code>null</code> to disable
+    mode persistence or supply <code>transformTheme</code>.
+  </dd>
+  <dt>
+    <code>usePrismode</code> · <code>PrismodeContextValue</code>
+  </dt>
+  <dd>
+    Read <code>designSystem</code>, <code>mode</code>, <code>resolvedMode</code>
+    , and <code>seed</code>, and call their available setters inside the
+    provider.
+  </dd>
+  <dt>
+    <code>createPrismodeTheme</code> · <code>PrismodeThemeOptions</code>
+  </dt>
+  <dd>
+    Build a standalone MUI theme with <code>designSystem</code>,{" "}
+    <code>mode</code>, and <code>seed</code>. Material 3 follows MD3Next with
+    Prismode’s Switch alignment override.
+  </dd>
+  <dt>
+    <code>GlassSurface</code> · <code>GlassSurfaceProps</code>
+  </dt>
+  <dd>
+    A div-based MUI Box with a forwarded ref, Box props and <code>sx</code>.
+    Under Liquid Glass, <code>enhanced</code> selects stronger tint and
+    restrained SDF refraction suitable for content-bearing functional panels.
+  </dd>
+  <dt>
+    <code>generateColorTokens</code> · <code>generateAllTokens</code> ·{" "}
+    <code>MD3ColorTokens</code>
+  </dt>
+  <dd>
+    Generate HCT roles for a six-digit hex seed and a resolved mode, or for both
+    modes.
+  </dd>
+  <dt>
+    <code>DesignSystem</code> · <code>ColorMode</code> ·{" "}
+    <code>ResolvedMode</code>
+  </dt>
+  <dd>
+    Design is <code>material3</code> or <code>liquidGlass</code>. Color mode is{" "}
+    <code>light</code>, <code>dark</code>, or <code>system</code>. Resolved mode
+    is <code>light</code> or <code>dark</code>.
+  </dd>
+</dl>
+
+## Explicit glass surface
+
+<GlassSurface enhanced sx={{ p: 2, my: 2 }}>
+  A readable functional surface above the current canvas.
+</GlassSurface>
+
+<CodeSample
+  language="tsx"
+  code={
+    'import { GlassSurface } from "@qbit.click/prismode-ui";\n\nexport function Inspector() {\n  return <GlassSurface enhanced sx={{ p: 2 }}>Inspector</GlassSurface>;\n}'
+  }
+/>
+
+## MD3Next subpath
+
+<p>
+  <code>@qbit.click/prismode-ui/md3-next</code> exports{" "}
+  <code>createMD3Theme</code>, <code>MD3Provider</code>, <code>useMD3</code>,{" "}
+  <code>md3Typography</code>, <code>md3ComponentOverrides</code>,{" "}
+  <code>NavigationRail</code>, <code>SegmentedButton</code>, and{" "}
+  <code>SearchBar</code>, with their upstream types. It retains the vendored
+  upstream behavior.
+</p>
+
+<p>
+  Subpath types include <code>MD3Theme</code>, <code>MD3ThemeOptions</code>,{" "}
+  <code>MD3Mode</code>, <code>MD3ProviderProps</code>,{" "}
+  <code>MD3ContextValue</code>, <code>NavigationRailProps</code>,{" "}
+  <code>NavigationRailItem</code>, <code>SegmentedButtonProps</code>,{" "}
+  <code>SegmentedButtonItem</code>, and <code>SearchBarProps</code>.
+</p>

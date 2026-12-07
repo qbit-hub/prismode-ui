@@ -1,0 +1,93 @@
+---
+slug: /getting-started
+title: Getting started
+hide_table_of_contents: true
+---
+
+import Link from "@docusaurus/Link";
+import { CodeSample } from "@site/src/docs-example";
+
+<p>
+  Prismode provides selectable themes for React and Material UI. The examples on
+  this site use the source checkout and can include behavior newer than the npm
+  release.
+</p>
+
+## Install the published package
+
+<CodeSample
+  language="bash"
+  code={
+    "npm install @qbit.click/prismode-ui @mui/material@^9 @emotion/react@^11.14 @emotion/styled@^11.14 react@^19 react-dom@^19"
+  }
+/>
+
+<p>
+  React 19, React DOM 19, MUI Core 9, and Emotion 11.14 are peer dependencies.
+  The source preview uses MUI 9.5.0 and Bun 1.4.4.
+</p>
+
+## Wrap your app
+
+<CodeSample
+  language="tsx"
+  code={
+    'import { Button } from "@mui/material";\nimport { PrismodeProvider } from "@qbit.click/prismode-ui";\n\nexport function App() {\n  return (\n    <PrismodeProvider initialDesignSystem="liquidGlass" initialMode="system">\n      <Button variant="contained">Save</Button>\n    </PrismodeProvider>\n  );\n}'
+  }
+/>
+
+## Use a copied example in your app
+
+<p>
+  Copy the source from a component page into <code>src/Example.tsx</code> in a
+  React TypeScript app. If clipboard access is blocked, Copy code selects the
+  source so you can use your usual copy shortcut. The App Bar and Image List
+  snippets include their original PNGs.
+</p>
+
+<p>
+  To match the preview, build and pack the Prismode source checkout. Run these
+  commands in the checkout root.
+</p>
+
+<CodeSample
+  language="bash"
+  code={
+    "bun install --frozen-lockfile\nbun run build\nnpm pack ./packages/prismode-ui"
+  }
+/>
+
+<p>
+  In your app, install the resulting archive and the preview’s dependencies.
+  This command assumes your app and the checkout are sibling directories. Use
+  the archive filename printed by npm.
+</p>
+
+<CodeSample
+  language="bash"
+  code={
+    "npm install ../prismode-ui/qbit.click-prismode-ui-0.1.1.tgz @mui/material@9.5.0 @emotion/react@^11.14 @emotion/styled@^11.14 react@^19 react-dom@^19"
+  }
+/>
+
+<p>
+  Render <code>Example</code> inside <code>PrismodeProvider</code> as shown
+  above. For examples whose signature takes <code>GalleryDemoProps</code>,
+  render <code>{'<Example direction="ltr" />'}</code>. Use{" "}
+  <code>direction="rtl"</code> with the RTL setup in{" "}
+  <Link to="/integration/">Theming and integration</Link>. The preview starts
+  with Liquid Glass, System mode, and seed <code>#6750A4</code>. Set{" "}
+  <code>initialSeed</code> on the provider to reproduce a custom seed.
+</p>
+
+## Run the source preview
+
+<CodeSample
+  language="bash"
+  code={"bun install --frozen-lockfile\nbun run build\nbun run dev"}
+/>
+
+<p>
+  The build compiles the package before Docusaurus builds the site. Publishing
+  the docs is a separate operation from publishing npm.
+</p>
