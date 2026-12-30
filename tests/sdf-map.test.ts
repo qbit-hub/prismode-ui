@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  calibratedSdfSampleFactor,
   createSdfMap,
   encodeDisplacement,
   sdfSampleFactor,
@@ -23,7 +24,7 @@ it("leaves the center neutral and bends both signs symmetrically", () => {
 
   const x = 10.5 / width - 0.5;
   const y = 10.5 / height - 0.5;
-  const expected = sdfSampleFactor(x, y) - 1;
+  const expected = calibratedSdfSampleFactor(x, y) - 1;
   const svgOffset = (byte: number) => (byte / 255 - 0.5) * scale;
   expect(
     Math.abs(svgOffset(pixels[pixel(10, 10)]) - x * expected * width),
@@ -31,6 +32,29 @@ it("leaves the center neutral and bends both signs symmetrically", () => {
   expect(
     Math.abs(svgOffset(pixels[pixel(10, 10) + 1]) - y * expected * height),
   ).toBeLessThanOrEqual(scale / 510);
+});
+
+it("keeps radial sampling forward through the entire normalized field", () => {
+  expect(sdfSampleFactor(0.5, 0.5) * 0.5).toBeLessThan(
+    sdfSampleFactor(0.4, 0.4) * 0.4,
+  );
+  expect(calibratedSdfSampleFactor(0, 0)).toBe(1);
+  let minimumSlope = Infinity;
+  for (let angle = 0; angle <= Math.PI / 2; angle += Math.PI / 180) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const edge = 0.5 / Math.max(dx, dy);
+    let previous = 0;
+    for (let step = 1; step <= 256; step++) {
+      const radius = (edge * step) / 256;
+      const mapped =
+        radius * calibratedSdfSampleFactor(radius * dx, radius * dy);
+      minimumSlope = Math.min(minimumSlope, ((mapped - previous) * 256) / edge);
+      previous = mapped;
+    }
+  }
+  expect(minimumSlope).toBeGreaterThan(0.05);
+  expect(createSdfMap(256, 256)!.scale / 255).toBeLessThan(0.25);
 });
 
 it("uses a finite neutral channel at zero scale and bounds the raster", () => {

@@ -1,4 +1,4 @@
-export type DesignSystem = "material3" | "liquidGlass";
+export type DesignSystem = "material2" | "material3" | "liquidGlass";
 export type ColorMode = "light" | "dark" | "system";
 export type ResolvedMode = Exclude<ColorMode, "system">;
 export interface PrismodeThemeOptions {

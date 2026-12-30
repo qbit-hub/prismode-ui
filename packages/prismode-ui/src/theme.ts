@@ -32,6 +32,8 @@ export function createPrismodeThemeWithOptics(
       "Prismode seed must be a six-digit hex color (#RRGGBB)",
     );
   const resolvedMode = mode === "dark" ? "dark" : "light";
+  if (designSystem === "material2")
+    return createTheme({ palette: { mode: resolvedMode } });
   if (designSystem === "material3")
     return alignMaterial3Switch(createMD3Theme({ seed, mode })[resolvedMode]);
   const dark = resolvedMode === "dark";

@@ -40,10 +40,17 @@ function Settings({
     usePrismode();
   const details = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
+  const previousPath = useRef(path);
   function close() {
     if (details.current?.open) details.current.open = false;
   }
-  useEffect(close, [path]);
+  useEffect(() => {
+    // The browser can open the disclosure before React hydrates it.
+    if (previousPath.current !== path) {
+      previousPath.current = path;
+      close();
+    }
+  }, [path]);
 
   return (
     <ClickAwayListener onClickAway={close}>
@@ -69,6 +76,7 @@ function Settings({
             >
               <option value="liquidGlass">Liquid Glass</option>
               <option value="material3">Material 3</option>
+              <option value="material2">Material 2 (MUI default)</option>
             </select>
           </label>
           <label>
@@ -96,6 +104,12 @@ function Settings({
             Seed
             <input
               type="color"
+              disabled={designSystem === "material2"}
+              title={
+                designSystem === "material2"
+                  ? "Material 2 uses MUI default colors"
+                  : undefined
+              }
               value={seed}
               onChange={(event) => setSeed(event.target.value)}
             />

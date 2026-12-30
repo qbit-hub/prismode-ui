@@ -141,6 +141,8 @@ it.each(["light", "dark"] as const)(
       ["Paper", styles.MuiPaper!.styleOverrides!.root],
       ["Card", styles.MuiCard!.styleOverrides!.root],
       ["Menu", styles.MuiMenu!.styleOverrides!.paper],
+      ["Autocomplete", styles.MuiAutocomplete!.styleOverrides!.paper],
+      ["Tooltip", styles.MuiTooltip!.styleOverrides!.tooltip],
     ] as const;
     const panels = [
       ["Dialog", styles.MuiDialog!.styleOverrides!],
@@ -401,6 +403,12 @@ it.each([false, true])(
         "16px",
       ],
       [
+        styles.MuiAutocomplete!.styleOverrides!.paper,
+        "surface",
+        "blur(14px) saturate(1.5)",
+        "16px",
+      ],
+      [
         styles.MuiDialog!.styleOverrides!.paper,
         "panel",
         "blur(20px) saturate(1.7)",
@@ -427,6 +435,19 @@ it.each([false, true])(
         },
       });
     }
+    const tooltipArrow = styles.MuiTooltip!.styleOverrides!.arrow as CSSObject;
+    expect(tooltipArrow).toMatchObject({
+      color: dark ? "#202630" : "#f4f7fc",
+      [supportsBackdrop]: {
+        color: `color-mix(in srgb, ${dark ? "#1e263c" : "#eff4ff"} ${dark ? 68 : 62}%, transparent)`,
+      },
+      [reducedTransparency]: { color: dark ? "#202630" : "#f4f7fc" },
+      [forcedColors]: { color: "Canvas" },
+      "&::before": {
+        borderRadius: "1px",
+        boxShadow: expect.stringContaining("inset"),
+      },
+    });
     for (const enhanced of [false, true]) {
       const surface = sdfSurfaceStyles(dark, enhanced);
       expect(surface[supportsBackdrop]).toMatchObject({
@@ -479,9 +500,10 @@ it.each([false, true])(
     const standalone = root[
       "&:where(:not(.MuiButtonGroup-grouped))"
     ] as CSSObject;
-    const filter = "var(--prismode-dalim-lens, blur(4px))";
+    const filter = "saturate(1.12) var(--lq-lens, ) blur(0.35px)";
     expect(standalone).toMatchObject({
-      borderRadius: "6px",
+      "--prismode-optic-profile": "control",
+      borderRadius: "var(--prismode-button-radius, 999px)",
       isolation: "isolate",
       "&::before": {
         zIndex: -2,
@@ -491,7 +513,7 @@ it.each([false, true])(
       "&::after": {
         zIndex: -1,
         pointerEvents: "none",
-        borderRadius: "999px",
+        borderRadius: "inherit",
         backgroundColor: "var(--prismode-dalim-fill, transparent)",
       },
       [supportsBackdrop]: { "&::before": { backdropFilter: filter } },
@@ -524,6 +546,74 @@ it.each([false, true])(
     expect(
       (standalone[supportsBackdrop] as CSSObject).backdropFilter,
     ).toBeUndefined();
+  },
+);
+
+it.each(["light", "dark"] as const)(
+  "gives transient and semantic controls Prismode paint in %s",
+  (mode) => {
+    const theme = createPrismodeTheme({ designSystem: "liquidGlass", mode });
+    const components = theme.components!;
+    const fab = components.MuiFab!.styleOverrides!.root as CSSObject;
+    const rating = components.MuiRating!.styleOverrides!.root as CSSObject;
+    const slider = components.MuiSlider!.styleOverrides!;
+    const track = slider.track as CSSObject;
+    const thumb = slider.thumb as CSSObject;
+    const tokens = liquidMaterials(mode === "dark");
+
+    expect(fab).toMatchObject({
+      borderRadius: 999,
+      backgroundImage: expect.stringContaining("linear-gradient"),
+      "&.MuiFab-root": { boxShadow: expect.stringContaining("inset") },
+      [forcedColors]: {
+        color: "ButtonText",
+        backgroundColor: "ButtonFace",
+        backgroundImage: "none",
+        borderColor: "ButtonText",
+        boxShadow: "none",
+      },
+    });
+    expect(rating).toMatchObject({
+      gap: "2px",
+      color: "var(--prismode-accent)",
+      "& .MuiRating-icon": {
+        display: "inline-flex",
+        transition: expect.stringContaining("140ms"),
+      },
+      "& .MuiRating-icon.MuiRating-iconFilled": {
+        color: "var(--prismode-accent)",
+      },
+      "& .MuiRating-icon.MuiRating-iconEmpty": {
+        color: expect.stringContaining("color-mix"),
+      },
+      "& .MuiRating-icon.MuiRating-iconHover": { transform: "scale(1.06)" },
+      "& .MuiRating-icon.MuiRating-iconFocus": {
+        outline: expect.stringContaining("solid"),
+      },
+      "&.Mui-disabled": { opacity: 0.6 },
+      [forcedColors]: {
+        "& .MuiRating-icon.MuiRating-iconFilled": { color: "Highlight" },
+        "& .MuiRating-icon.MuiRating-iconEmpty": { color: "CanvasText" },
+      },
+    });
+    expect(track).toMatchObject({
+      backgroundColor: `color-mix(in srgb, var(--prismode-accent) 48%, ${tokens.boundary})`,
+      border: 0,
+      borderRadius: 999,
+    });
+    expect(thumb).toMatchObject({
+      width: 22,
+      height: 22,
+      backgroundImage: expect.stringContaining("radial-gradient"),
+      border: `1px solid ${tokens.boundary}`,
+      "&.Mui-focusVisible": { outline: expect.stringContaining("solid") },
+      [forcedColors]: {
+        backgroundColor: "ButtonFace",
+        backgroundImage: "none",
+        borderColor: "ButtonText",
+        boxShadow: "none",
+      },
+    });
   },
 );
 

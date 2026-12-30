@@ -24,6 +24,7 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
+import { usePrismode } from "@qbit.click/prismode-ui";
 import type { GalleryDemoProps } from "./gallery-inventory";
 
 function AutocompleteDemo({ direction }: GalleryDemoProps) {
@@ -39,6 +40,7 @@ function AutocompleteDemo({ direction }: GalleryDemoProps) {
 }
 
 function ButtonDemo() {
+  const { designSystem } = usePrismode();
   const [saved, setSaved] = useState(false);
   const [flipped, setFlipped] = useState(false);
   return (
@@ -57,12 +59,16 @@ function ButtonDemo() {
         <Button variant="text" onClick={() => setSaved(false)}>
           Reset
         </Button>
-        <Button variant="tonal" onClick={() => setSaved(true)}>
-          Save copy
-        </Button>
-        <Button variant="elevated" onClick={() => setSaved(true)}>
-          Keep draft
-        </Button>
+        {designSystem !== "material2" && (
+          <>
+            <Button variant="tonal" onClick={() => setSaved(true)}>
+              Save copy
+            </Button>
+            <Button variant="elevated" onClick={() => setSaved(true)}>
+              Keep draft
+            </Button>
+          </>
+        )}
         <Button
           variant="contained"
           color="error"

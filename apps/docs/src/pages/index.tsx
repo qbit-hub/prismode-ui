@@ -22,9 +22,9 @@ function HomeContent() {
           <p className="docs-kicker">React 19 · Material UI 9</p>
           <h1>Prismode UI</h1>
           <p className="docs-lead">
-            Two design systems for your existing Material UI app. Choose
-            Material 3 or give navigation and controls a distinct Liquid Glass
-            layer.
+            Three design systems for your existing Material UI app. Compare the
+            default Material 2 theme, Material 3, and a distinct Liquid Glass
+            treatment.
           </p>
           <div className="docs-actions">
             <Button component={Link} to="/getting-started/" variant="contained">

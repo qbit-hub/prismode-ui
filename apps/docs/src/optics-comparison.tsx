@@ -70,8 +70,8 @@ function ClippedSpecimen({ bindings }: { bindings: LensBindings }) {
     const mapObserver = new MutationObserver(syncScale);
     let displacement: Element | null = null;
     function syncScale() {
-      // Appendix A used half the peak as scale. Relative to the corrected
-      // channels this quadruples and clips their excursions from neutral.
+      // Reproduce Appendix A's clipping at the same calibrated strength:
+      // half the peak as scale quadruples channel excursions from neutral.
       clipped.setAttribute(
         "scale",
         String(Number(displacement?.getAttribute("scale")) / 4),
@@ -201,7 +201,7 @@ export function OpticsComparison({
             component="h2"
             id={buttonHeading}
           >
-            DALIM button
+            Button refraction
           </Typography>
           <div className="optics-grid">
             <figure>
@@ -220,6 +220,7 @@ export function OpticsComparison({
                         borderRadius: "999px",
                         border: "1px solid transparent",
                         boxShadow: "var(--prismode-dalim-rim)",
+                        "--prismode-optic-profile": "dalim-button",
                       },
                       "&&&&::before, &&&&::after": { display: "none" },
                       "@media (prefers-reduced-transparency: no-preference) and (forced-colors: none)":
@@ -236,7 +237,7 @@ export function OpticsComparison({
             </figure>
             <figure>
               <figcaption>
-                Separate backdrop and rim · 56 px reference height
+                Liquefy lens with shared geometry · 56 px reference height
               </figcaption>
               <div
                 className="optics-pattern"
@@ -315,7 +316,7 @@ export function OpticsComparison({
             </LensStage>
             <LensStage
               name="sdf"
-              caption="SDF lens with signed encoding"
+              caption="SDF lens with calibrated signed encoding"
               {...stage}
             >
               {(bindings) => (
@@ -326,7 +327,7 @@ export function OpticsComparison({
             </LensStage>
             <LensStage
               name="clipped"
-              caption="SDF lens with original clipping"
+              caption="SDF lens with clipped encoding (matched strength)"
               {...stage}
             >
               {(bindings) => <ClippedSpecimen bindings={bindings} />}

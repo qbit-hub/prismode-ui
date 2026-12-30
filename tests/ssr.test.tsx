@@ -7,12 +7,22 @@ import {
   GlassSurface,
   generateColorTokens,
 } from "../packages/prismode-ui/src";
-it("imports and renders both systems without browser globals", () => {
-  for (const initialDesignSystem of ["material3", "liquidGlass"] as const) {
+it("imports and renders all systems without browser globals", () => {
+  for (const initialDesignSystem of [
+    "material2",
+    "material3",
+    "liquidGlass",
+  ] as const) {
     const html = renderToString(
       <PrismodeProvider initialDesignSystem={initialDesignSystem}>
         <GlassSurface>
-          <Button variant="tonal">Server content</Button>
+          <Button
+            variant={
+              initialDesignSystem === "material2" ? "contained" : "tonal"
+            }
+          >
+            Server content
+          </Button>
         </GlassSurface>
       </PrismodeProvider>,
     );

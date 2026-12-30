@@ -16,6 +16,14 @@ export function sdfSampleFactor(x: number, y: number) {
   return smoothUnit(smoothUnit(1 - (distance - 0.15) / 0.8));
 }
 
+/** Preserve the reference field but limit its compression near the rim. */
+export function calibratedSdfSampleFactor(x: number, y: number) {
+  // The unbounded reference reverses the radial sampling direction near
+  // the corners. Mixing it with identity keeps the sampling Jacobian
+  // positive across the normalized square and reduces byte quantization.
+  return 1 + 0.35 * (sdfSampleFactor(x, y) - 1);
+}
+
 export function encodeDisplacement(offset: number, scale: number) {
   return scale === 0 ? 128 : Math.round((0.5 + offset / scale) * 255);
 }
@@ -39,7 +47,7 @@ export function createSdfMap(width: number, height: number) {
     const y = (row + 0.5) / rows - 0.5;
     for (let column = 0; column < columns; column++) {
       const x = (column + 0.5) / columns - 0.5;
-      const shift = sdfSampleFactor(x, y) - 1;
+      const shift = calibratedSdfSampleFactor(x, y) - 1;
       const dx = x * shift * width;
       const dy = y * shift * height;
       offsets[index++] = dx;

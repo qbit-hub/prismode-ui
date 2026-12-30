@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const designSystems = ["Material 3", "Liquid Glass"] as const;
+const designSystems = [
+  "Material 2 (MUI default)",
+  "Material 3",
+  "Liquid Glass",
+] as const;
 const colorModes = ["Light", "Dark"] as const;
 const directions = ["LTR", "RTL"] as const;
 const desktop = { width: 1280, height: 850 };
@@ -68,6 +72,33 @@ for (const { designSystem, colorMode, direction, viewport } of scenarios) {
         });
         await expect(paper).toHaveCSS("position", "absolute");
         await expect(paper).toHaveCSS("direction", direction.toLowerCase());
+        if (designSystem === "Liquid Glass") {
+          await expect(paper).toHaveCSS("border-radius", "16px");
+          const supportsBackdrop = await paper.evaluate(
+            () =>
+              CSS.supports("backdrop-filter", "blur(1px)") ||
+              CSS.supports("-webkit-backdrop-filter", "blur(1px)"),
+          );
+          if (supportsBackdrop) {
+            const alpha = await paper.evaluate((element) => {
+              const match = getComputedStyle(element).backgroundColor.match(
+                /(?:\/|,)\s*([\d.]+)\s*\)$/,
+              );
+              if (!match) throw new Error("Expected translucent menu paint");
+              return Number(match[1]);
+            });
+            expect(alpha).toBeCloseTo(colorMode === "Dark" ? 0.68 : 0.58, 2);
+            await expect(paper).toHaveCSS("backdrop-filter", /blur\(14px\)/);
+            if (page.context().browser()?.browserType().name() === "chromium")
+              await expect
+                .poll(() =>
+                  paper.evaluate(
+                    (element) => getComputedStyle(element).backdropFilter,
+                  ),
+                )
+                .toContain("url(");
+          }
+        }
         // Grow changes the painted bounds until the enter transition ends.
         await expect(paper).toHaveCSS("opacity", "1");
         await expect(paper).toHaveCSS("transform", "none");

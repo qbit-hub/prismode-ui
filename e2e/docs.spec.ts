@@ -57,10 +57,10 @@ test("portable docs smoke covers the toolbar, menu, dialog, focus and readable f
   ).toBeGreaterThanOrEqual(4.5);
   expect(
     await page.locator('[data-liquid-lens="true"]').count(),
-  ).toBeLessThanOrEqual(1);
+  ).toBeLessThanOrEqual(12);
   const scroller = page.getByTestId("trail-scroll");
   const bar = page.getByTestId("trail-toolbar");
-  await expect(bar).toHaveCSS("position", "absolute");
+  await expect(bar).toHaveCSS("position", "sticky");
   await scroller.evaluate((node) => {
     node.scrollTop = 90;
   });
@@ -137,7 +137,20 @@ test("live optics are capped and removed when their functional layers leave", as
 }) => {
   await page.goto("./");
   const toolbar = page.getByTestId("trail-toolbar");
+  if (page.context().browser()?.browserType().name() !== "chromium") {
+    await expect(toolbar).toHaveCSS(
+      "backdrop-filter",
+      "blur(1.5px) saturate(1.4) brightness(1.05)",
+    );
+    await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(0);
+    await page.goto("./components/");
+    await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(0);
+    return;
+  }
   await expect(toolbar).toHaveAttribute("data-liquid-lens", "true");
+  const baseline = await page.locator('filter[id^="lq-lens-"]').count();
+  expect(baseline).toBeGreaterThan(0);
+  expect(baseline).toBeLessThanOrEqual(12);
   await toolbar.evaluate((element) => {
     const fixture = document.createElement("div");
     fixture.id = "optics-cap-fixture";
@@ -155,7 +168,7 @@ test("live optics are capped and removed when their functional layers leave", as
   await expect(page.locator('[data-liquid-lens="true"]')).toHaveCount(12);
   await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(12);
   await page.locator("#optics-cap-fixture").evaluate((node) => node.remove());
-  await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(1);
+  await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(baseline);
   await page.goto("./components/");
   await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(0);
 });
@@ -184,7 +197,7 @@ for (const mode of ["light", "dark"] as const) {
     await page.goto("./");
     const scroller = page.getByTestId("trail-scroll");
     const bar = page.getByTestId("trail-toolbar");
-    await expect(bar).toHaveCSS("position", "absolute");
+    await expect(bar).toHaveCSS("position", "sticky");
     await expect
       .poll(() =>
         bar.evaluate((node) => getComputedStyle(node, "::after").content),
@@ -198,48 +211,84 @@ for (const mode of ["light", "dark"] as const) {
       .poll(() => scroller.evaluate((node) => node.scrollTop))
       .toBeGreaterThan(30);
     expect(Math.abs((await bar.boundingBox())!.y - top)).toBeLessThanOrEqual(2);
-    await expect(bar).toHaveCSS("backdrop-filter", /url\(.*lq-lens-/);
-    const id = await bar.evaluate(
-      (node) =>
-        node.style.getPropertyValue("--lq-lens").match(/#([\w-]+)/)?.[1],
-    );
-    const displacement = page.locator(`filter[id="${id}"] feDisplacementMap`);
-    const scale = await displacement.getAttribute("scale");
-    expect(Number(scale)).toBeGreaterThan(0);
-    const active = await bar.screenshot({
-      path: info.outputPath("toolbar-scrolled.png"),
-    });
-    await displacement.evaluate((node) => node.setAttribute("scale", "0"));
-    const blur = await bar.screenshot({
-      path: info.outputPath("toolbar-blur-only.png"),
-    });
-    await displacement.evaluate(
-      (node, scale) => node.setAttribute("scale", scale!),
-      scale,
-    );
-    const changed = await page.evaluate(
-      async ([active, blur]) => {
-        async function pixels(png: string) {
-          const image = new Image();
-          image.src = `data:image/png;base64,${png}`;
-          await image.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = image.width;
-          canvas.height = image.height;
-          const context = canvas.getContext("2d")!;
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, image.width, image.height).data;
-        }
-        const [a, b] = await Promise.all([pixels(active), pixels(blur)]);
-        return a.reduce(
-          (count, channel, index) =>
-            count + (Math.abs(channel - b[index]) >= 3 ? 1 : 0),
-          0,
-        );
-      },
-      [active.toString("base64"), blur.toString("base64")],
-    );
-    expect(changed).toBeGreaterThan(10);
+    if (page.context().browser()?.browserType().name() === "chromium") {
+      // The provider assigns its optic owner after hydration; wait for the
+      // per-element lens before comparing the live and blur-only captures.
+      await expect
+        .poll(
+          () => bar.evaluate((node) => getComputedStyle(node).backdropFilter),
+          { timeout: 5000 },
+        )
+        .toContain("url(");
+      const backdrop = await bar.evaluate(
+        (node) => getComputedStyle(node).backdropFilter,
+      );
+      expect(backdrop).toContain("url(");
+      expect(backdrop).toContain("lq-lens-");
+      const id = await bar.evaluate(
+        (node) =>
+          node.style.getPropertyValue("--lq-lens").match(/#([\w-]+)/)?.[1],
+      );
+      const displacement = page.locator(`filter[id="${id}"] feDisplacementMap`);
+      const scale = await displacement.getAttribute("scale");
+      expect(Number(scale)).toBeGreaterThan(0);
+      const barBox = await bar.boundingBox();
+      if (!barBox) throw new Error("Expected visible sticky AppBar");
+      // Element-only screenshots omit backdrop pixels for sticky descendants.
+      // Capture the viewport and compare only the AppBar's region.
+      const active = await page.screenshot({
+        clip: barBox,
+        path: info.outputPath("toolbar-scrolled.png"),
+      });
+      await displacement.evaluate((node) => node.setAttribute("scale", "0"));
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      const blur = await page.screenshot({
+        clip: barBox,
+        path: info.outputPath("toolbar-blur-only.png"),
+      });
+      await displacement.evaluate(
+        (node, scale) => node.setAttribute("scale", scale!),
+        scale,
+      );
+      const changed = await page.evaluate(
+        async ([active, blur]) => {
+          async function pixels(png: string) {
+            const image = new Image();
+            image.src = `data:image/png;base64,${png}`;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext("2d")!;
+            context.drawImage(image, 0, 0);
+            return {
+              width: image.width,
+              height: image.height,
+              data: context.getImageData(0, 0, image.width, image.height).data,
+            };
+          }
+          const [a, b] = await Promise.all([pixels(active), pixels(blur)]);
+          return a.data.reduce(
+            (count, channel, index) =>
+              count + (Math.abs(channel - b.data[index]) >= 3 ? 1 : 0),
+            0,
+          );
+        },
+        [active.toString("base64"), blur.toString("base64")],
+      );
+      expect(changed).toBeGreaterThan(10);
+    } else {
+      await expect(bar).toHaveCSS(
+        "backdrop-filter",
+        "blur(1.5px) saturate(1.4) brightness(1.05)",
+      );
+      await expect(page.locator('filter[id^="lq-lens-"]')).toHaveCount(0);
+    }
     await expect(bar.getByText("Trail planner")).toHaveCSS("filter", "none");
     const trigger = bar.getByRole("button", { name: "Trail options" });
     await trigger.press("Enter");
@@ -345,9 +394,9 @@ test("component route retains demo state across design, dark mode and RTL", asyn
 }) => {
   await page.goto("./components/inputs/autocomplete/");
   const control = page.getByRole("combobox", { name: "Accent color" });
-  await control.fill("Ind");
-  await control.press("ArrowDown");
-  await control.press("Enter");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByRole("option", { name: "Indigo", exact: true }).click();
+
   await expect(control).toHaveValue("Indigo");
   const node = await control.elementHandle();
   await page.getByText("Appearance", { exact: true }).click();
@@ -373,13 +422,45 @@ test("component route retains demo state across design, dark mode and RTL", asyn
   await expect(control).toBeFocused();
 });
 
+test("Appearance stays open when Enter is pressed before hydration", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  let releaseScripts!: () => void;
+  const scriptsReady = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route("**/assets/js/*.js", async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
+
+  const root = page.locator("html");
+  const appearance = page.getByText("Appearance", { exact: true });
+  const mode = page.locator(".docs-settings").getByLabel("Mode");
+  try {
+    await page.goto("./components/inputs/button/", { waitUntil: "commit" });
+    await expect(root).toHaveAttribute("data-has-hydrated", "false");
+    await appearance.press("Enter");
+    await expect(mode).toBeVisible();
+  } finally {
+    releaseScripts();
+  }
+
+  await expect(root).toHaveAttribute("data-has-hydrated", "true");
+  await expect(mode).toBeVisible();
+  await mode.press("Escape");
+  await expect(mode).toBeHidden();
+  await expect(appearance).toBeFocused();
+});
+
 test("Appearance dismisses outside and on navigation, and Escape restores focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto("./components/inputs/button/");
   const appearance = page.getByText("Appearance", { exact: true });
-  const mode = page.getByLabel("Mode");
+  const mode = page.locator(".docs-settings").getByLabel("Mode");
   const seed = page.getByLabel("Seed");
 
   await appearance.press("Enter");
@@ -532,17 +613,17 @@ test("Button docs apply Clear optics through the live Appearance selector", asyn
     ),
   }));
   if (support.refraction) {
-    await expect.poll(() => layer(clear)).toMatch(/url\(.*-dalim/);
+    await expect.poll(() => layer(clear)).toMatch(/url\(.*lq-lens-/);
     await saved.scrollIntoViewIfNeeded();
-    await expect.poll(() => layer(saved)).toMatch(/url\(.*-dalim/);
+    await expect.poll(() => layer(saved)).toMatch(/url\(.*lq-lens-/);
     const id = (await layer(clear)).match(/#([\w-]+)/)![1];
     await expect(
       page.locator(`filter[id="${id}"] feDisplacementMap`),
-    ).toHaveAttribute("scale", "70");
+    ).toHaveAttribute("scale", /^(?=.*[1-9])\d*\.?\d+$/);
   } else {
     await expect
       .poll(() => layer(clear))
-      .toBe(support.blur ? "blur(4px)" : "none");
+      .toBe(support.blur ? "saturate(1.12) blur(0.35px)" : "none");
   }
   await expect
     .poll(() =>

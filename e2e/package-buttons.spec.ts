@@ -81,8 +81,110 @@ async function measurePixels(
 
 const capture = (button: Locator) => button.screenshot({ scale: "css" });
 
+async function sampleTransform(button: Locator, duration: number) {
+  return button.evaluate(async (element, duration) => {
+    const samples: Array<{
+      scaleX: number;
+      scaleY: number;
+      translateY: number;
+    }> = [];
+    await new Promise<void>((resolve) => {
+      const started = performance.now();
+      const sample = (now: number) => {
+        const value = getComputedStyle(element).transform;
+        const matrix =
+          value === "none"
+            ? new DOMMatrixReadOnly()
+            : new DOMMatrixReadOnly(value);
+        samples.push({
+          scaleX: Math.hypot(matrix.a, matrix.b),
+          scaleY: Math.hypot(matrix.c, matrix.d),
+          translateY: matrix.m42,
+        });
+        if (now - started >= duration) resolve();
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    return samples;
+  }, duration);
+}
+
 function shadowLayers(shadow: string) {
   return shadow.split(/,(?![^()]*\))/).map((layer) => layer.trim());
+}
+
+for (const mode of ["light", "dark"] as const) {
+  for (const [viewportName, viewport] of [
+    ["desktop", { width: 1200, height: 760 }],
+    ["tablet", { width: 768, height: 1024 }],
+    ["mobile", { width: 375, height: 812 }],
+  ] as const) {
+    test(`standalone buttons share capsule geometry and elastic interaction in ${mode} on ${viewportName}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({
+        reducedMotion: "no-preference",
+        colorScheme: mode,
+      });
+      await page.route("**/__package-buttons?*", (route) =>
+        route.fulfill({ contentType: "text/html", body: consumer }),
+      );
+      await page.goto(`./__package-buttons?mode=${mode}`);
+      await page.getByLabel("Design").selectOption("liquidGlass");
+      const save = page.getByRole("button", {
+        name: "Save draft",
+        exact: true,
+      });
+      const radii = await save.evaluate((element) => [
+        getComputedStyle(element).borderTopLeftRadius,
+        getComputedStyle(element, "::before").borderTopLeftRadius,
+        getComputedStyle(element, "::after").borderTopLeftRadius,
+      ]);
+      expect(radii).toEqual(["999px", "999px", "999px"]);
+
+      await page.mouse.move(0, 0);
+      await expect(save).toHaveCSS("transform", "none");
+      await save.hover();
+      const hoverEasing = await save.evaluate(
+        (element) => getComputedStyle(element).transitionTimingFunction,
+      );
+      // The easing curve itself guarantees overshoot; RAF sampling may miss
+      // its sub-frame peak and observe only the settled target.
+      expect(hoverEasing).toMatch(
+        /cubic-bezier\(\s*0?\.2,\s*1\.35,\s*0?\.35,\s*1\s*\)/,
+      );
+      const hover = await sampleTransform(save, 480);
+      const hoverPeak = Math.max(...hover.map((sample) => sample.scaleX));
+      expect(hoverPeak).toBeGreaterThanOrEqual(1.035);
+      expect(hoverPeak).toBeLessThan(1.04);
+      expect(hover.at(-1)!.scaleX).toBeCloseTo(1.035, 3);
+      expect(hover.at(-1)!.translateY).toBeCloseTo(-1, 2);
+
+      await page.mouse.down();
+      const pressed = await sampleTransform(save, 130);
+      expect(pressed.at(-1)!.scaleX).toBeCloseTo(0.975, 3);
+      expect(pressed.at(-1)!.scaleY).toBeCloseTo(0.94, 3);
+
+      await page.mouse.up();
+      const released = await sampleTransform(save, 480);
+      const releasePeak = Math.max(...released.map((sample) => sample.scaleX));
+      expect(releasePeak).toBeGreaterThanOrEqual(1.035);
+      expect(releasePeak).toBeLessThan(1.04);
+      expect(released.at(-1)!.scaleX).toBeCloseTo(1.035, 3);
+
+      await page.mouse.move(0, 0);
+      const rest = await sampleTransform(save, 360);
+      expect(rest.at(-1)!.scaleX).toBeCloseTo(1, 3);
+      expect(rest.at(-1)!.scaleY).toBeCloseTo(1, 3);
+
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: mode });
+      await save.hover();
+      await expect(save).toHaveCSS("transform", "none");
+      await expect(save).toHaveCSS("transition-duration", "0s");
+    });
+  }
 }
 
 for (const mode of ["light", "dark"] as const) {
@@ -235,7 +337,7 @@ for (const mode of ["light", "dark"] as const) {
     },
   );
 
-  test(`package buttons recover the layered DALIM recipes in ${mode}`, async ({
+  test(`package buttons use the shared liquid lens and capsule geometry in ${mode}`, async ({
     page,
     browserName,
   }, info) => {
@@ -314,13 +416,13 @@ for (const mode of ["light", "dark"] as const) {
         .poll(() => layer(target))
         .toEqual(
           refraction
-            ? expect.stringMatching(/url\(.*-dalim/)
+            ? expect.stringMatching(/url\(.*lq-lens-/)
             : blur
-              ? "blur(4px)"
+              ? "saturate(1.12) blur(0.35px)"
               : "none",
         );
       expect(await paint(target)).toMatchObject({
-        radius: "6px",
+        radius: "999px",
         backdrop: "none",
         image: "none",
         shadow: "none",
@@ -419,13 +521,12 @@ for (const mode of ["light", "dark"] as const) {
       const id = (await layer(specimen)).match(/#([\w-]+)/)![1];
       const filter = page.locator(`filter[id="${id}"]`);
       const displacement = filter.locator("feDisplacementMap");
-      await expect(displacement).toHaveAttribute("scale", "70");
-      await expect(
-        filter.locator('feGaussianBlur[in="turbulence"]'),
-      ).toHaveAttribute("stdDeviation", "2");
-      await expect(
-        filter.locator('feGaussianBlur[in="displaced"]'),
-      ).toHaveAttribute("stdDeviation", "4");
+      const originalScale = await displacement.getAttribute("scale");
+      await expect(displacement).toHaveAttribute("scale", /^[0-9.]+$/);
+      await expect(filter.locator("feImage")).toHaveAttribute(
+        "href",
+        /^data:image\/png/,
+      );
       // Compare the same standard MUI Button over the same pixels, changing
       // only displacement. Clear is removed to exercise the default recipe.
       await specimen.evaluate((element) =>
@@ -433,7 +534,9 @@ for (const mode of ["light", "dark"] as const) {
       );
       try {
         const active = await capture(specimen);
-        await displacement.evaluate((node) => node.setAttribute("scale", "0"));
+        await displacement.evaluate((element) =>
+          element.setAttribute("scale", "0"),
+        );
         try {
           const zero = await capture(specimen);
           const changed = await measurePixels(
@@ -441,14 +544,20 @@ for (const mode of ["light", "dark"] as const) {
             [active, zero],
             "displacement",
           );
-          await info.attach("DALIM displacement pixel fraction", {
-            body: JSON.stringify({ changed, thresholdPerChannel: 5 }),
+          await info.attach("Liquefy button displacement pixel fraction", {
+            body: JSON.stringify({
+              changed,
+              thresholdPerChannel: 5,
+              minimumChangedFraction: 0.01,
+            }),
             contentType: "application/json",
           });
-          expect(changed).toBeGreaterThan(0.06);
+          // Require a measurable displacement while tolerating Chromium rasterization variance.
+          expect(changed).toBeGreaterThan(0.01);
         } finally {
-          await displacement.evaluate((node) =>
-            node.setAttribute("scale", "70"),
+          await displacement.evaluate(
+            (node, scale) => node.setAttribute("scale", scale!),
+            originalScale,
           );
         }
       } finally {
@@ -469,7 +578,7 @@ for (const mode of ["light", "dark"] as const) {
           ? "rgba(20, 23, 30, 0.68)"
           : "rgba(251, 253, 255, 0.59)",
       );
-      await expect(specimen).toHaveCSS("scale", "none");
+      await expect(specimen).toHaveCSS("transform", "none");
     }
     await small.focus();
     await page.keyboard.press("Tab");

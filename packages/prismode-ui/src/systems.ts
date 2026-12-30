@@ -13,11 +13,11 @@ const accent = "var(--prismode-accent)";
 const mix = (color: string, amount: number, other = "transparent") =>
   `color-mix(in srgb, ${color} ${amount}%, ${other})`;
 
-// DALIM LiquidButton's original layered shadows, translated from Tailwind.
-const dalimRim = {
+// Softened specular rim tokens for the standalone Liquid Glass button.
+const liquidButtonRim = {
   light:
-    "0 0 6px rgba(0,0,0,.03), 0 2px 6px rgba(0,0,0,.08), inset 3px 3px .5px -3px rgba(0,0,0,.9), inset -3px -3px .5px -3px rgba(0,0,0,.85), inset 1px 1px 1px -.5px rgba(0,0,0,.6), inset -1px -1px 1px -.5px rgba(0,0,0,.6), inset 0 0 6px 6px rgba(0,0,0,.12), inset 0 0 2px 2px rgba(0,0,0,.06), 0 0 12px rgba(255,255,255,.15)",
-  dark: "0 0 8px rgba(0,0,0,.03), 0 2px 6px rgba(0,0,0,.08), inset 3px 3px .5px -3.5px rgba(255,255,255,.09), inset -3px -3px .5px -3.5px rgba(255,255,255,.85), inset 1px 1px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.6), inset 0 0 6px 6px rgba(255,255,255,.12), inset 0 0 2px 2px rgba(255,255,255,.06), 0 0 12px rgba(0,0,0,.15)",
+    "0 1px 2px rgba(15,23,42,.06), 0 5px 16px rgba(15,23,42,.09), inset 0 1px .5px rgba(255,255,255,.94), inset 0 -1px .5px rgba(15,23,42,.12), inset 1px 0 .5px rgba(255,255,255,.48), inset -1px 0 .5px rgba(15,23,42,.07)",
+  dark: "0 1px 3px rgba(0,0,0,.2), 0 7px 20px rgba(0,0,0,.24), inset 0 1px .5px rgba(255,255,255,.52), inset 0 -1px .5px rgba(0,0,0,.34), inset 1px 0 .5px rgba(255,255,255,.2), inset -1px 0 .5px rgba(0,0,0,.24)",
 };
 
 const dalimInk = "var(--variant-textColor, currentColor)";
@@ -31,7 +31,7 @@ const standaloneButton = "&:where(:not(.MuiButtonGroup-grouped))";
 const clearCenteredLoading =
   "[data-prismode-glass='clear'].MuiButton-loadingPositionCenter";
 
-function dalimButton(dark: boolean, owner: string, solid: string): CSSObject {
+function liquidButton(dark: boolean, owner: string, solid: string): CSSObject {
   // Both pseudo-elements are behind MUI's foreground, including unwrapped
   // text, loading indicators and the native ButtonBase ripple.
   const layer: CSSObject = {
@@ -40,39 +40,51 @@ function dalimButton(dark: boolean, owner: string, solid: string): CSSObject {
     position: "absolute",
     inset: 0,
   };
-  const backdrop = "var(--prismode-dalim-lens, blur(4px))";
+  // Buttons use the same per-element Liquefy lens as other interactive
+  // controls. Keep the blur as a graceful fallback when URL filters are not
+  // supported or the optical controller is intentionally disabled.
+  const backdrop = "saturate(1.12) var(--lq-lens, ) blur(0.35px)";
   const tokens = liquidMaterials(dark);
   // MUI makes the label transparent only during centered loading.
   const visibleLabel = "&:where(:not(.MuiButton-loadingPositionCenter))";
   return {
     [opticalOwner]: owner,
-    [opticalProfile]: "dalim-button",
+    [opticalProfile]: "control",
     "--prismode-dalim-lens": "initial",
-    "--prismode-dalim-rim": dalimRim[dark ? "dark" : "light"],
+    "--lq-lens": "initial",
+    "--prismode-dalim-rim": liquidButtonRim[dark ? "dark" : "light"],
     position: "relative",
     isolation: "isolate",
     backgroundColor: solid,
-    borderRadius: "6px",
+    borderRadius: "var(--prismode-button-radius, 999px)",
     color: `var(${dalimForeground}, ${dalimInk})`,
     fontWeight: 500,
     minHeight: 36,
     "&.MuiButton-sizeSmall": { minHeight: 32 },
     "&.MuiButton-sizeLarge": { minHeight: 40 },
-    transition: "scale 300ms, color 300ms",
+    transform: "none",
+    transition: "transform 300ms cubic-bezier(.2, .8, .2, 1), color 220ms ease",
     boxShadow: "none",
     "&:active, &:hover, &.Mui-focusVisible": { boxShadow: "none" },
     "&.Mui-focusVisible": {
       outline: `3px solid ${mix(dalimInk, dark ? 50 : 76, "white")}`,
       outlineOffset: 2,
     },
-    "&::before": { ...layer, zIndex: -2, borderRadius: "inherit" },
+    "&::before": {
+      ...layer,
+      zIndex: -2,
+      borderRadius: "inherit",
+      backgroundImage:
+        "linear-gradient(145deg, rgb(255 255 255 / 16%), rgb(255 255 255 / 4%) 30%, transparent 58%, rgb(130 195 255 / 7%))",
+      transition: "filter 260ms ease, opacity 260ms ease",
+    },
     "&::after": {
       ...layer,
       zIndex: -1,
-      borderRadius: "999px",
+      borderRadius: "inherit",
       backgroundColor: `var(${dalimFill}, transparent)`,
       boxShadow: "var(--prismode-dalim-rim)",
-      transition: "background-color 300ms, box-shadow 300ms",
+      transition: "background-color 260ms ease, box-shadow 260ms ease",
     },
     "&[data-prismode-glass='clear']:where(:not(.MuiButton-contained.MuiButton-colorError))":
       {
@@ -94,10 +106,38 @@ function dalimButton(dark: boolean, owner: string, solid: string): CSSObject {
       "&::before": { WebkitBackdropFilter: "none", backdropFilter: "none" },
       "&::after": { backgroundColor: "transparent" },
     },
-    [still]: { transition: "none", "&::after": { transition: "none" } },
+    "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
+      "&:hover:not(.Mui-disabled, .MuiButton-loading, [aria-disabled='true'])":
+        {
+          // Overshoot on entry and release, then settle at the hover scale.
+          transition:
+            "transform 420ms cubic-bezier(.2, 1.35, .35, 1), color 220ms ease",
+          transform: "translateY(-1px) scale(1.035)",
+          "&::before": { filter: "brightness(1.08) saturate(1.14)" },
+        },
+    },
+    "@media (prefers-reduced-motion: no-preference)": {
+      "&:active:not(.Mui-disabled, .MuiButton-loading, [aria-disabled='true'])":
+        {
+          transform: "translateY(0) scale(.975, .94)",
+          transition:
+            "transform 90ms cubic-bezier(.2, .85, .25, 1), color 180ms ease",
+          "&::before": { filter: "brightness(1.12) saturate(1.2)" },
+        },
+    },
+    [still]: {
+      transition: "none",
+      transform: "none",
+      "&::before": { transition: "none", filter: "none" },
+      "&::after": { transition: "none" },
+    },
     [reduced]: {
       backgroundColor: solid,
-      "&::before": { WebkitBackdropFilter: "none", backdropFilter: "none" },
+      "&::before": {
+        WebkitBackdropFilter: "none",
+        backdropFilter: "none",
+        backgroundImage: "none",
+      },
     },
     [forced]: {
       color: "ButtonText",
@@ -129,6 +169,7 @@ function material(dark: boolean, owner: string, color: string) {
   const inset = `inset 0 .75px 0 ${sheen}, inset 0 -1px 0 ${shade}`;
   const regular = dark ? "rgb(255 255 255 / 12%)" : "rgb(255 255 255 / 55%)";
   const liquidSolid = dark ? "#1e263c" : "#eff4ff";
+  const tooltipFill = mix(liquidSolid, dark ? 68 : 62);
   const contentFill = dark ? mix(liquidSolid, 67, regular) : regular;
   const unshieldedFill = mix(liquidSolid, 67);
   const focus = `2px solid ${mix(accent, 72, "white")}`;
@@ -219,7 +260,7 @@ function material(dark: boolean, owner: string, color: string) {
   );
   const menu = pane(
     "surface",
-    mix(liquidSolid, 72),
+    mix(liquidSolid, dark ? 68 : 58),
     fx("blur(14px) saturate(1.5) brightness(1.04)"),
     {
       borderRadius: "16px",
@@ -237,17 +278,25 @@ function material(dark: boolean, owner: string, color: string) {
         boxShadow: `0 16px 40px ${shade}, ${inset}`,
       },
     );
-  const tooltip = pane(
-    "surface",
-    mix(liquidSolid, 62),
-    fx("blur(10px) saturate(1.4)"),
-    {
-      borderRadius: "10px",
-      boxShadow: `0 10px 26px ${shade}, inset 0 .75px 0 ${sheen}`,
-      fontSize: "0.76rem",
-      fontWeight: 600,
+  const tooltip = pane("surface", tooltipFill, fx("blur(10px) saturate(1.4)"), {
+    borderRadius: "10px",
+    boxShadow: `0 10px 26px ${shade}, inset 0 .75px 0 ${sheen}`,
+    fontSize: "0.76rem",
+    fontWeight: 600,
+  });
+  // MUI paints the Tooltip arrow from currentColor. Keep it synchronized with
+  // the tooltip fill in native, reduced-transparency and forced-color modes.
+  const tooltipArrow: CSSObject = {
+    color: solid,
+    "&::before": {
+      borderRadius: "1px",
+      boxShadow: `inset 0 .75px 0 ${sheen}`,
     },
-  );
+    [supported]: { color: tooltipFill },
+    [reduced]: { color: solid },
+    [forced]: { color: "Canvas", "&::before": { boxShadow: "none" } },
+    [still]: { transition: "none" },
+  };
   return {
     ...liquidMaterials(dark),
     solid,
@@ -268,6 +317,7 @@ function material(dark: boolean, owner: string, color: string) {
     menu,
     panel,
     tooltip,
+    tooltipArrow,
     fx,
   };
 }
@@ -323,14 +373,14 @@ export function liquidGlass(
             ...vars,
             ...focus,
             [forced]: { "&.Mui-focusVisible": { outlineColor: "Highlight" } },
-            [standaloneButton]: dalimButton(dark, owner, m.solid),
+            [standaloneButton]: liquidButton(dark, owner, m.solid),
           },
           contained: {
             "@media (hover: hover) and (prefers-reduced-motion: no-preference)":
               {
                 [`${standaloneButton}:hover:not(${inactiveButton}, .MuiButton-colorError)`]:
                   {
-                    scale: "1.05",
+                    scale: "none",
                   },
               },
           },
@@ -647,7 +697,9 @@ export function liquidGlass(
           },
         },
       },
-      MuiTooltip: { styleOverrides: { tooltip: m.tooltip } },
+      MuiTooltip: {
+        styleOverrides: { tooltip: m.tooltip, arrow: m.tooltipArrow },
+      },
       // Recipes added for gallery families outside the recovered preset.
       MuiAccordion: {
         styleOverrides: {
@@ -705,7 +757,78 @@ export function liquidGlass(
           root: {
             ...focus,
             borderRadius: 999,
-            boxShadow: `0 4px 12px ${m.shade}`,
+            ...vars,
+            backgroundImage:
+              "linear-gradient(155deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 7%) 44%, transparent 78%)",
+            "&.MuiFab-root": {
+              boxShadow: `0 7px 18px ${m.shade}, inset 0 0 0 1px ${mix(accent, dark ? 42 : 34, m.line)}, inset 0 1px 0 ${dark ? "rgb(255 255 255 / 28%)" : "rgb(255 255 255 / 64%)"}, inset 0 -1px 0 ${dark ? "rgb(0 0 0 / 28%)" : "rgb(31 44 73 / 12%)"}`,
+            },
+            transition: "transform 180ms ease, box-shadow 180ms ease",
+            "@media (hover: hover) and (prefers-reduced-motion: no-preference)":
+              {
+                "&:hover:not(.Mui-disabled)": {
+                  transform: "translateY(-1px)",
+                  boxShadow: `0 10px 22px ${m.shade}, inset 0 0 0 1px ${mix(accent, dark ? 42 : 34, m.line)}, inset 0 1px 0 rgb(255 255 255 / 38%)`,
+                },
+              },
+            "@media (prefers-reduced-motion: no-preference)": {
+              "&:active:not(.Mui-disabled)": {
+                transform: "scale(.96)",
+                boxShadow: `0 3px 8px ${m.shade}, inset 0 0 0 1px ${mix(accent, dark ? 42 : 34, m.line)}, inset 0 1px 0 rgb(255 255 255 / 22%)`,
+              },
+            },
+            "&.Mui-disabled": { boxShadow: "none" },
+            [still]: { transition: "none", transform: "none" },
+            [forced]: {
+              color: "ButtonText",
+              backgroundColor: "ButtonFace",
+              backgroundImage: "none",
+              borderColor: "ButtonText",
+              boxShadow: "none",
+              transition: "none",
+              transform: "none",
+              "&.MuiFab-root": { boxShadow: "none" },
+            },
+          },
+        },
+      },
+      MuiRating: {
+        styleOverrides: {
+          root: {
+            ...vars,
+            alignItems: "center",
+            gap: "2px",
+            color: accent,
+            "& .MuiRating-icon": {
+              display: "inline-flex",
+              transition:
+                "color 140ms ease, transform 140ms cubic-bezier(.2, .8, .2, 1)",
+            },
+            "& .MuiRating-icon.MuiRating-iconFilled": { color: accent },
+            "& .MuiRating-icon.MuiRating-iconEmpty": {
+              color: mix(m.boundary, 70, m.content),
+            },
+            "& .MuiRating-icon.MuiRating-iconHover": {
+              color: mix(accent, 90, "white"),
+              transform: "scale(1.06)",
+            },
+            "& .MuiRating-icon.MuiRating-iconFocus": {
+              outline: m.focus,
+              outlineOffset: 1,
+              borderRadius: "4px",
+            },
+            "& .MuiRating-icon.MuiRating-iconActive": {
+              transform: "scale(1.1)",
+            },
+            "&.Mui-disabled": { opacity: 0.6 },
+            [still]: { "& .MuiRating-icon": { transition: "none" } },
+            [forced]: {
+              "& .MuiRating-icon.MuiRating-iconFilled": { color: "Highlight" },
+              "& .MuiRating-icon.MuiRating-iconEmpty": { color: "CanvasText" },
+              "& .MuiRating-icon.MuiRating-iconFocus": {
+                outlineColor: "Highlight",
+              },
+            },
           },
         },
       },
@@ -719,11 +842,86 @@ export function liquidGlass(
       },
       MuiAutocomplete: {
         styleOverrides: {
+          // The fieldset owns the notched border. A continuous inset top rim
+          // would paint straight through the floating label.
+          inputRoot: {
+            "&.MuiOutlinedInput-root": {
+              boxShadow: `0 8px 20px ${mix(m.shade, 52)}`,
+              "&.Mui-focused": {
+                boxShadow: `0 7px 18px ${mix(accent, 7)}`,
+              },
+              [forced]: { boxShadow: "none", borderColor: "transparent" },
+            },
+          },
+          endAdornment: {
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
+            // Embedded glyphs share the field's material, not separate lenses.
+            "& .MuiIconButton-root": {
+              [opticalOwner]: "initial",
+              [opticalProfile]: "initial",
+              "--lq-lens": "initial",
+              boxSizing: "border-box",
+              width: 26,
+              height: 26,
+              margin: 0,
+              padding: 3,
+              border: "1px solid transparent",
+              borderRadius: 999,
+              backgroundColor: "transparent",
+              backgroundImage: "none",
+              boxShadow: "none",
+              backdropFilter: "none",
+              WebkitBackdropFilter: "none",
+              color: m.secondary,
+              "&:hover:not(.Mui-disabled)": {
+                color: m.ink,
+                backgroundColor: mix(accent, 12),
+                borderColor: "transparent",
+              },
+              "&.Mui-focusVisible": { outline: m.focus, outlineOffset: 1 },
+              "&.Mui-disabled": { opacity: 0.5 },
+              [forced]: {
+                color: "ButtonText",
+                backgroundColor: "ButtonFace",
+                borderColor: "transparent",
+                "&.Mui-focusVisible": { outlineColor: "Highlight" },
+              },
+            },
+          },
           paper: m.menu,
-          option: {
-            borderRadius: m.radius.compact,
-            marginInline: 4,
-            '&[aria-selected="true"]': { fontWeight: 650 },
+          listbox: {
+            paddingBlock: 6,
+            "& .MuiAutocomplete-option": {
+              marginBlock: 2,
+              marginInline: 6,
+              borderRadius: m.radius.compact,
+              fontWeight: 500,
+              "&.Mui-focused:not([aria-selected='true'])": {
+                backgroundColor: mix(accent, 10),
+              },
+              "&[aria-selected='true']": {
+                backgroundColor: mix(accent, 20),
+                boxShadow: `inset 0 0 0 1px ${mix(accent, 35)}`,
+                fontWeight: 650,
+                "&.Mui-focused, &.Mui-focusVisible": {
+                  backgroundColor: mix(accent, 27),
+                },
+              },
+              "&.Mui-focusVisible": {
+                outline: m.focus,
+                outlineOffset: -2,
+              },
+              [forced]: {
+                "&[aria-selected='true']": {
+                  backgroundColor: "Highlight",
+                  color: "HighlightText",
+                  boxShadow: "none",
+                },
+                "&.Mui-focusVisible": { outlineColor: "CanvasText" },
+              },
+            },
           },
         },
       },
@@ -738,14 +936,33 @@ export function liquidGlass(
       MuiSnackbarContent: { styleOverrides: { root: m.menu } },
       MuiSlider: {
         styleOverrides: {
+          root: { ...vars },
           rail: { backgroundColor: m.boundary, opacity: 1 },
-          track: { border: 0 },
+          track: {
+            backgroundColor: mix(accent, 48, m.boundary),
+            border: 0,
+            borderRadius: 999,
+            boxShadow: `inset 0 1px 0 ${dark ? "rgb(255 255 255 / 14%)" : "rgb(255 255 255 / 28%)"}`,
+          },
           thumb: {
+            width: 22,
+            height: 22,
             backgroundColor: m.content,
+            backgroundImage:
+              "radial-gradient(ellipse 42% 18% at 50% 16%, rgba(255,255,255,.55), transparent 100%)",
             border: `1px solid ${m.boundary}`,
-            boxShadow: `0 1px 3px ${m.shade}`,
-            "&.Mui-active": { boxShadow: `0 2px 8px ${m.shade}, ${m.inset}` },
+            boxShadow: `0 2px 6px ${m.shade}, inset 0 1px 0 rgb(255 255 255 / 62%)`,
+            transition: "box-shadow 140ms ease, background-color 140ms ease",
+            "&.Mui-active": {
+              boxShadow: `0 3px 10px ${m.shade}, 0 0 0 5px ${mix(accent, 12)}`,
+            },
             "&.Mui-focusVisible": { outline: m.focus, outlineOffset: 2 },
+            [forced]: {
+              backgroundColor: "ButtonFace",
+              backgroundImage: "none",
+              borderColor: "ButtonText",
+              boxShadow: "none",
+            },
             [still]: { transition: "none" },
           },
         },

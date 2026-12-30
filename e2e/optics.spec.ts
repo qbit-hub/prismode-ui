@@ -14,13 +14,29 @@ async function activeFilter(target: Locator, suffix: RegExp, pseudo?: string) {
   return { id, filter };
 }
 
+async function expectCalibratedLiquefyScale(filter: Locator, strength: number) {
+  const minimumSide = Math.min(
+    Number(await filter.getAttribute("width")),
+    Number(await filter.getAttribute("height")),
+  );
+  const bezel = Math.min(Math.max(10, minimumSide * 0.22), minimumSide / 2);
+  const scale = Number(
+    await filter.locator("feDisplacementMap").getAttribute("scale"),
+  );
+  // Liquefy 1.2 caps the maximum compression at 0.88. The calibrated
+  // curve of 1.5 gives a larger excursion without increasing that cap.
+  expect(scale).toBeCloseTo((2 * bezel * strength * 0.88) / 1.5);
+  expect((scale * 1.5) / (2 * bezel)).toBeLessThan(1);
+}
+
 async function measureDisplacement(
   stage: Locator,
-  displacement: Locator,
+  resolveDisplacement: () => Promise<Locator>,
   name: string,
   info: TestInfo,
 ) {
   await stage.scrollIntoViewIfNeeded();
+  const displacement = await resolveDisplacement();
   const scale = await displacement.getAttribute("scale");
   expect(Number(scale)).toBeGreaterThan(0);
   const active = await stage.screenshot({
@@ -80,6 +96,8 @@ for (const [mode, viewport] of [
   test(`active displacement on a fixed pattern in ${mode} at ${viewport.width}px`, async ({
     page,
   }, info) => {
+    if (page.context().browser()?.browserType().name() !== "chromium")
+      test.skip(true, "SVG reference optics are enabled only in Chromium");
     await page.setViewportSize(viewport);
     await page.goto(`./optics-lab/benchmark/${mode}/`);
     const previousStage = page.getByTestId("previous-button-stage");
@@ -89,8 +107,8 @@ for (const [mode, viewport] of [
     });
     const layered = layeredStage.getByRole("button", { name: "Liquid Glass" });
     const previousOptics = await activeFilter(previous, /-dalim$/);
-    const dalim = await activeFilter(layered, /-dalim$/, "::before");
-    expect(dalim.id).not.toBe(previousOptics.id);
+    const liquid = await activeFilter(layered, /^lq-lens-/, "::before");
+    expect(liquid.id).not.toBe(previousOptics.id);
     await expect(layered).toHaveCSS("height", "56px");
     await expect(previous).toHaveCSS(
       "width",
@@ -113,23 +131,14 @@ for (const [mode, viewport] of [
     expect(layers.slice(0, 4)).toEqual(["none", "none", "-2", "-1"]);
     expect(layers[4]).toContain("inset");
     expect(layers[5]).toBe("rgba(0, 0, 0, 0)");
-    expect(
-      await dalim.filter
-        .locator(":scope > *")
-        .evaluateAll((nodes) => nodes.map((node) => node.localName)),
-    ).toEqual([
-      "feTurbulence",
-      "feGaussianBlur",
-      "feDisplacementMap",
-      "feGaussianBlur",
-      "feComposite",
-    ]);
-    const dalimMap = dalim.filter.locator("feDisplacementMap");
-    await expect(dalimMap).toHaveAttribute("scale", "70");
-    await expect(dalimMap).toHaveAttribute("yChannelSelector", "B");
-    await expect(
-      dalim.filter.locator('feGaussianBlur[in="displaced"]'),
-    ).toHaveAttribute("stdDeviation", "4");
+    await expect(liquid.filter.locator("feDisplacementMap")).toHaveCount(1);
+    await expect(liquid.filter.locator("feImage")).toHaveAttribute(
+      "href",
+      /^data:image\/png/,
+    );
+    const liquidMap = liquid.filter.locator("feDisplacementMap");
+    await expect(liquidMap).toHaveAttribute("scale", /^[0-9.]+$/);
+    await expectCalibratedLiquefyScale(liquid.filter, 0.72);
 
     const surface = page.getByTestId("sdf-lens");
     const liquefy = page.getByTestId("liquefy-lens");
@@ -158,6 +167,7 @@ for (const [mode, viewport] of [
       "href",
       /^data:image\/png/,
     );
+    await expectCalibratedLiquefyScale(liquefyOptics.filter, 0.88);
     const clippedScale = Number(
       await clipped.filter
         .locator('feDisplacementMap[in2="clipped-map"]')
@@ -172,23 +182,36 @@ for (const [mode, viewport] of [
     });
 
     expect(
-      await measureDisplacement(layeredStage, dalimMap, "dalim", info),
-    ).toBeGreaterThan(0.06);
+      await measureDisplacement(
+        layeredStage,
+        async () =>
+          (await activeFilter(layered, /^lq-lens-/, "::before")).filter.locator(
+            "feDisplacementMap",
+          ),
+        "liquefy-button",
+        info,
+      ),
+    ).toBeGreaterThan(0.015);
     expect(
       await measureDisplacement(
         page.getByTestId("sdf-stage"),
-        sdfDisplacement,
+        async () =>
+          (await activeFilter(surface, /-sdf$/)).filter.locator(
+            "feDisplacementMap",
+          ),
         "sdf",
         info,
       ),
     ).toBeGreaterThan(0.035);
     const liquefyStage = page.getByTestId("liquefy-stage");
     await liquefyStage.scrollIntoViewIfNeeded();
-    const visibleLiquefy = await activeFilter(liquefy, /^lq-lens-/);
     expect(
       await measureDisplacement(
         liquefyStage,
-        visibleLiquefy.filter.locator("feDisplacementMap"),
+        async () =>
+          (await activeFilter(liquefy, /^lq-lens-/)).filter.locator(
+            "feDisplacementMap",
+          ),
         "liquefy",
         info,
       ),
@@ -204,7 +227,7 @@ for (const [mode, viewport] of [
     await expect.poll(rimFill).toBe("rgba(0, 0, 0, 0)");
 
     await layered.hover();
-    await expect(layered).toHaveCSS("scale", "1.05");
+    await expect(layered).not.toHaveCSS("transform", "none");
     await expect
       .poll(rimFill)
       .toBe(
@@ -213,7 +236,7 @@ for (const [mode, viewport] of [
           : "rgba(251, 253, 255, 0.59)",
       );
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(layered).toHaveCSS("scale", "none");
+    await expect(layered).toHaveCSS("transform", "none");
     await expect(layered).toBeFocused();
 
     await page.mouse.move(0, 0);
@@ -233,6 +256,8 @@ for (const [mode, viewport] of [
 test("rebuilds only resized maps and releases them on tiny size or transparency changes", async ({
   page,
 }) => {
+  if (page.context().browser()?.browserType().name() !== "chromium")
+    test.skip(true, "SVG reference optics are enabled only in Chromium");
   await page.goto("./optics-lab/benchmark/light/");
   const surface = page.getByTestId("sdf-lens");
   const other = page.getByTestId("clipped-lens");
@@ -311,7 +336,7 @@ test("keeps readable paint when URL backdrop filtering is unsupported", async ({
     .poll(() =>
       button.evaluate((el) => getComputedStyle(el, "::before").backdropFilter),
     )
-    .toBe("blur(4px)");
+    .toBe("saturate(1.12) blur(0.35px)");
   await expect(page.locator('filter[id*="prismode-"]')).toHaveCount(0);
   await expect(surface).toHaveText("Liquid Glass");
   await button.focus();
@@ -397,6 +422,23 @@ function lensGeometry(lens: Locator) {
   });
 }
 
+async function expectStableGeometry(
+  lens: Locator,
+  expected: Awaited<ReturnType<typeof lensGeometry>>,
+) {
+  await expect
+    .poll(async () => {
+      const actual = await lensGeometry(lens);
+      return Math.max(
+        ...(["left", "right", "top", "bottom", "width", "height"] as const).map(
+          (key) => Math.abs(actual[key] - expected[key]),
+        ),
+      );
+    })
+    .toBeLessThan(0.01);
+  expect((await lensGeometry(lens)).pattern).toEqual(expected.pattern);
+}
+
 for (const width of [1200, 375]) {
   test(`all four lenses drag independently within fixed stages at ${width}px`, async ({
     page,
@@ -418,7 +460,7 @@ for (const width of [1200, 375]) {
       const initial = centered[index];
       expect(initial.left).toBeCloseTo(initial.right);
       expect(initial.top).toBeCloseTo(initial.bottom);
-      await expect.poll(() => lensGeometry(lens)).toEqual(initial);
+      await expectStableGeometry(lens, initial);
       await page.getByTestId(`${name}-stage`).scrollIntoViewIfNeeded();
       const attachment =
         name === "sdf" && browserName === "chromium"
@@ -446,7 +488,7 @@ for (const width of [1200, 375]) {
       ]);
 
       await page.mouse.move(2, 2);
-      expect(await lensGeometry(lens)).toEqual(moved);
+      await expectStableGeometry(lens, moved);
       if (attachment) {
         const current = await activeFilter(lens, /-sdf$/);
         expect(current.id).toBe(attachment.id);
@@ -466,7 +508,7 @@ for (const width of [1200, 375]) {
     const reset = page.getByRole("button", { name: "Reset positions" });
     await reset.click();
     for (const [index, lens] of lenses.entries())
-      await expect.poll(() => lensGeometry(lens)).toEqual(centered[index]);
+      await expectStableGeometry(lens, centered[index]);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

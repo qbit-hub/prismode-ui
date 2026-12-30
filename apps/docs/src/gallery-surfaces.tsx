@@ -17,6 +17,7 @@ import {
   Toolbar,
   Typography,
 } from "@mui/material";
+import { usePrismode } from "@qbit.click/prismode-ui";
 import type { GalleryDemoProps } from "./gallery-inventory";
 
 function AccordionDemo() {
@@ -75,6 +76,7 @@ const routes = [
 ];
 
 export function ScrollingToolbar({ direction }: GalleryDemoProps) {
+  const { designSystem } = usePrismode();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [saved, setSaved] = useState(false);
   const [shortFirst, setShortFirst] = useState(false);
@@ -98,46 +100,6 @@ export function ScrollingToolbar({ direction }: GalleryDemoProps) {
         position: "relative",
       }}
     >
-      <AppBar
-        component="div"
-        position="absolute"
-        color="default"
-        elevation={0}
-        data-testid="trail-toolbar"
-        sx={{
-          insetBlockStart: 8,
-          insetInline: 8,
-          width: "auto",
-          borderRadius: "20px",
-        }}
-      >
-        <Toolbar
-          variant="dense"
-          disableGutters
-          sx={{ px: 1.5, py: 0.5, gap: 0.5, minWidth: 0 }}
-        >
-          <Typography noWrap variant="subtitle2" sx={{ flex: 1 }}>
-            Trail planner
-          </Typography>
-          <Button
-            size="small"
-            variant={saved ? "tonal" : "text"}
-            aria-pressed={saved}
-            onClick={() => setSaved(!saved)}
-          >
-            Easy routes
-          </Button>
-          <Button
-            size="small"
-            aria-label="Trail options"
-            aria-haspopup="menu"
-            aria-expanded={Boolean(anchor)}
-            onClick={(event) => setAnchor(event.currentTarget)}
-          >
-            More
-          </Button>
-        </Toolbar>
-      </AppBar>
       <Box
         role="region"
         aria-label="Scrollable trail routes"
@@ -145,10 +107,56 @@ export function ScrollingToolbar({ direction }: GalleryDemoProps) {
         data-testid="trail-scroll"
         sx={{ height: 358, overflowY: "auto", scrollPaddingBlockStart: "72px" }}
       >
+        <AppBar
+          component="div"
+          position="sticky"
+          color="default"
+          elevation={0}
+          data-testid="trail-toolbar"
+          sx={{
+            insetBlockStart: 8,
+            insetInline: 8,
+            width: "auto",
+            borderRadius: "20px",
+          }}
+        >
+          <Toolbar
+            variant="dense"
+            disableGutters
+            sx={{ px: 1.5, py: 0.5, gap: 0.5, minWidth: 0 }}
+          >
+            <Typography noWrap variant="subtitle2" sx={{ flex: 1 }}>
+              Trail planner
+            </Typography>
+            <Button
+              size="small"
+              variant={
+                saved
+                  ? designSystem === "material2"
+                    ? "contained"
+                    : "tonal"
+                  : "text"
+              }
+              aria-pressed={saved}
+              onClick={() => setSaved(!saved)}
+            >
+              Easy routes
+            </Button>
+            <Button
+              size="small"
+              aria-label="Trail options"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(anchor)}
+              onClick={(event) => setAnchor(event.currentTarget)}
+            >
+              More
+            </Button>
+          </Toolbar>
+        </AppBar>
         <Stack
           component="ul"
           spacing={1}
-          sx={{ listStyle: "none", p: 1, pt: 8, m: 0 }}
+          sx={{ listStyle: "none", p: 1, pt: 1, m: 0 }}
         >
           {items.map(({ name, distance, level, image }) => (
             <Box

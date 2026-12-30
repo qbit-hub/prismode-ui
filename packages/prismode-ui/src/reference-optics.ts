@@ -182,6 +182,10 @@ export function useReferenceOptics(owner: string | undefined, active: boolean) {
           const controller = attachLiquidLens(el, {
             blur: profile === "panel" ? 20 : profile === "surface" ? 0.6 : 0.35,
             strength: profile === "control" ? 0.72 : 0.88,
+            // A shallower bezel curve spreads the bend across more of the rim.
+            // Liquefy derives scale from the curve and caps compression, so
+            // the stronger visible displacement retains its foldover margin.
+            curve: profile === "panel" ? 2 : 1.5,
             respectReducedTransparency: true,
           });
           if (controller) mounted.set(el, { profile, controller });

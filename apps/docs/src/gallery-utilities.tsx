@@ -10,6 +10,10 @@ import {
   FormControl,
   InputLabel,
   OutlinedInput,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Modal,
   NoSsr,
   Paper,
@@ -146,6 +150,7 @@ function ColorSchemeScriptDemo() {
 }
 
 function ModalDemo({ direction }: GalleryDemoProps) {
+  const [nestedOpen, setNestedOpen] = useState(false);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -171,10 +176,29 @@ function ModalDemo({ direction }: GalleryDemoProps) {
             <Typography variant="h6" id="core-modal-title">
               Custom modal contents
             </Typography>
+            <Button onClick={() => setNestedOpen(true)}>
+              Open nested dialog
+            </Button>
             <Button onClick={() => setOpen(false)}>Close sample modal</Button>
           </Stack>
         </GlassSurface>
       </Modal>
+      <Dialog
+        open={nestedOpen}
+        onClose={() => setNestedOpen(false)}
+        aria-labelledby="core-modal-nested-title"
+        slotProps={{ paper: { dir: direction } }}
+      >
+        <DialogTitle id="core-modal-nested-title">Nested review</DialogTitle>
+        <DialogContent>
+          The top modal owns focus until this review is closed.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNestedOpen(false)}>
+            Close nested dialog
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

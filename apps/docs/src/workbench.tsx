@@ -93,11 +93,12 @@ export function Showcase({
           component="h2"
           gutterBottom
         >
-          One library. Two expressions.
+          One library. Three expressions.
         </Typography>
         <Typography dir="ltr" className="english" component="p" sx={{ mb: 2 }}>
-          Explore Material 3 color and an original glass treatment. Your work
-          stays in place as the theme changes.
+          Compare default Material UI (Material 2), Material 3 color and an
+          original glass treatment. Your work stays in place as the theme
+          changes.
         </Typography>
         <Button href="#component-index" sx={{ mb: 2 }}>
           {english("Browse Core components")}
@@ -121,6 +122,9 @@ export function Showcase({
                 }
                 MenuProps={{ slotProps: { paper: { dir: direction } } }}
               >
+                <MenuItem value="material2">
+                  {english("Material 2 (MUI default)")}
+                </MenuItem>
                 <MenuItem value="material3">{english("Material 3")}</MenuItem>
                 <MenuItem value="liquidGlass">
                   {english("Liquid Glass")}
@@ -159,6 +163,7 @@ export function Showcase({
             <TextField
               type="color"
               label={english("Seed color")}
+              disabled={designSystem === "material2"}
               value={seed}
               onChange={(e) => setSeed(e.target.value)}
               slotProps={{
@@ -209,10 +214,15 @@ export function Showcase({
                 <Button variant="contained" onClick={() => setCount(count + 1)}>
                   {english(`Count: ${count}`)}
                 </Button>
-                <Button variant="tonal" onClick={() => setOpen(true)}>
+                <Button
+                  variant={designSystem === "material2" ? "outlined" : "tonal"}
+                  onClick={() => setOpen(true)}
+                >
                   {english("Open dialog")}{" "}
                 </Button>
-                <Button variant="elevated">{english("Elevated")} </Button>
+                {designSystem !== "material2" && (
+                  <Button variant="elevated">{english("Elevated")} </Button>
+                )}
                 <Button
                   data-testid="asymmetric"
                   sx={{ marginLeft: "17px" }}
@@ -224,7 +234,10 @@ export function Showcase({
                 <Button variant="contained" color="error">
                   {english("Destructive")}
                 </Button>
-                <Button disabled variant="tonal">
+                <Button
+                  disabled
+                  variant={designSystem === "material2" ? "outlined" : "tonal"}
+                >
                   {english("Unavailable")}{" "}
                 </Button>
               </Stack>

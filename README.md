@@ -1,6 +1,6 @@
 # Prismode UI
 
-React 19, MUI 9 and Emotion themes with live Material 3 and Liquid Glass switching,
+React 19, MUI 9 and Emotion themes with live Material 2 (MUI default), Material 3 and Liquid Glass switching,
 HCT seed colors and light/dark/system mode. Independent from
 Apple, Google and md3-next. MIT; see [NOTICE.md](NOTICE.md) for provenance.
 
@@ -60,7 +60,7 @@ export function App() {
 
 ## API and behavior
 
-- `PrismodeProvider`: `initialDesignSystem` (`material3` default or `liquidGlass`),
+- `PrismodeProvider`: `initialDesignSystem` (`material3` default, `material2` for the unmodified MUI theme, or `liquidGlass`),
   `initialMode` (`system` default, `light`, `dark`), `initialSeed` (`#6750A4` default),
   `storageKey` (`prismode-mode` default; `null` disables persistence), and optional
   `transformTheme: (theme: Theme) => Theme` for arbitrary application customization.
@@ -118,25 +118,27 @@ The [Apple HIG material hierarchy](https://developer.apple.com/design/human-inte
 | Overlays              | Menu, Autocomplete, Popover, Dialog, Drawer, Snackbar, and Tooltip use their own tinted surfaces. MUI manages placement, focus, and portals. |
 | Clear                 | Set `data-prismode-glass="clear"` on a standalone Button to add a neutral veil, or place a `GlassSurface` over a controlled backdrop.        |
 
-Standalone Buttons use separate backdrop, rim, and foreground layers from the
-[DALIM LiquidButton reference](https://github.com/dalim-in/dalim/blob/edca0e566a2570cad00d8026200d854356403225/apps/ui/registry/default/ui/button.tsx).
-The filter uses displacement scale 70 and a 4 px final blur. Ordinary
+Standalone Buttons retain separate backdrop, rim, and foreground layers
+inspired by the [DALIM LiquidButton reference](https://github.com/dalim-in/dalim/blob/edca0e566a2570cad00d8026200d854356403225/apps/ui/registry/default/ui/button.tsx).
+Each visible button can receive a Liquefy control lens and uses capsule
+geometry with hover and press motion that respects reduced-motion settings. Ordinary
 `contained` and `text` buttons rest on a transparent rim fill, destructive
 `contained` retains its error fill, `outlined` uses the theme paper and a
 boundary, `tonal` adds a tint, and `elevated` adds a cast shadow. Button groups
-keep native MUI joins. The Lab shows the transparent comparison at 56 px.
+keep native MUI joins. The Lab compares the Liquefy button with the previous
+DALIM filter at 56 px.
 
 The [Liquefy lens engine](https://github.com/liquefy-ui/liquefy-ui/tree/079981f2710a51af7805966bea3d7d25d8f6da0f)
 drives per-slot surface, control, and panel profiles. The browser enables up to
 12 visible Liquefy lenses per provider, prioritizes bars and overlays, and
-releases offscreen filters. Standalone Buttons share a separate DALIM filter.
+releases offscreen filters.
 
 `GlassSurface` uses an independently implemented rounded-rectangle SDF with
 signed displacement encoding and a raster cap of 512 px per side. The original
 Appendix A provenance and redistribution terms could not be verified.
 `enhanced` adds a subtle veil over the signed corner displacement. The Optics Lab
-shows original clipping, corrected signed encoding, and blur-only output on a
-matched pattern.
+compares clipped and signed encoding at the same calibrated strength alongside
+a blur-only specimen on a matched pattern.
 
 Run `bun run build:core` and `bun run dev` from the repository root. Open
 `http://127.0.0.1:3000/` for the docs, **Optics lab** for the

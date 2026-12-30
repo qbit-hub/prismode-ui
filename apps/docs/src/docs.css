@@ -24,7 +24,8 @@ html[data-prismode-boot="dark"] [data-prismode-root] {
   color: var(--docs-link);
   text-underline-offset: 0.2em;
 }
-.docs :focus-visible {
+.docs
+  :focus-visible:not(:where(.MuiAutocomplete-input.MuiOutlinedInput-input)) {
   outline: 2px solid var(--docs-link);
   outline-offset: 3px;
 }
@@ -126,14 +127,14 @@ html[data-prismode-boot="dark"] [data-prismode-root] {
 }
 .docs-preferences {
   inset-inline-end: 0;
-  width: 14rem;
+  width: min(18rem, calc(100vw - 2rem));
   padding: 0.8rem;
   display: grid;
   gap: 0.55rem;
 }
 .docs-preferences label {
   display: grid;
-  grid-template-columns: 1fr 1.25fr;
+  grid-template-columns: 1fr 2fr;
   align-items: center;
   font-size: 0.875rem;
 }

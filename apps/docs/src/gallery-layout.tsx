@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Box,
   Button,
+  ButtonBase,
   Container,
   Grid,
   ImageList,
@@ -145,11 +146,35 @@ function ImageListDemo() {
       >
         {prints.map(({ name, src }) => (
           <ImageListItem key={name}>
-            <Button
+            <ButtonBase
               aria-label={`Select ${name} print`}
               aria-pressed={selected === name}
-              variant={selected === name ? "outlined" : "text"}
-              sx={{ p: 0.5, width: "100%" }}
+              disableRipple
+              sx={{
+                p: 0,
+                width: "100%",
+                overflow: "hidden",
+                borderRadius: 1,
+                outline:
+                  selected === name ? "2px solid" : "2px solid transparent",
+                outlineColor:
+                  selected === name ? "primary.main" : "transparent",
+                outlineOffset: 2,
+                transition: "outline-color 160ms ease, transform 160ms ease",
+                "&:hover": {
+                  outlineColor: selected === name ? "primary.main" : "divider",
+                },
+                "&.Mui-focusVisible": {
+                  outline: "3px solid",
+                  outlineColor: "primary.main",
+                  outlineOffset: 3,
+                },
+                "&:active": { transform: "scale(.99)" },
+                "@media (prefers-reduced-motion: reduce)": {
+                  transition: "none",
+                  transform: "none",
+                },
+              }}
               onClick={() => setSelected(name)}
             >
               <Box
@@ -165,7 +190,7 @@ function ImageListDemo() {
                   borderRadius: 1,
                 }}
               />
-            </Button>
+            </ButtonBase>
           </ImageListItem>
         ))}
       </ImageList>

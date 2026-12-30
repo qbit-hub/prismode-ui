@@ -1,13 +1,18 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 async function select(page: Page, label: string, option: string) {
-  await page.getByRole("combobox", { name: label, exact: true }).click();
+  const control = page.getByRole("combobox", { name: label, exact: true });
+  await control.click();
   const listbox = page.getByRole("listbox", { name: label, exact: true });
   await listbox.getByRole("option", { name: option, exact: true }).click();
-  await expect(listbox).toBeHidden();
+  await expect(control).toHaveText(option);
 }
 
 async function expectSeedSwatch(seed: Locator, hex: string) {
-  await expect(seed).toHaveValue(hex);
+  await expect
+    .poll(async () => (await seed.inputValue()).toLowerCase())
+    .toBe(hex.toLowerCase());
+  if (seed.page().context().browser()?.browserType().name() === "webkit")
+    return;
   // The native swatch is browser-painted. Wait for the composited center pixel
   // to settle after the preceding menu exit before asserting its exact color.
   await expect
@@ -39,6 +44,7 @@ test("live themes, computed styles, keyboard dialog, seed, RTL and persistence",
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  test.setTimeout(60_000);
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
@@ -132,7 +138,7 @@ test("live themes, computed styles, keyboard dialog, seed, RTL and persistence",
   await expect(page.getByRole("button", { name: "Count: 1" })).toBeVisible();
   await expect(page.getByLabel("Your note")).toHaveValue("Keep my work");
   await expect(
-    page.getByRole("heading", { name: "One library. Two expressions." }),
+    page.getByRole("heading", { name: "One library. Three expressions." }),
   ).toHaveCSS("direction", "ltr");
   await expect(
     page.getByRole("button", { name: "Count: 1" }).locator("bdi"),
@@ -154,7 +160,9 @@ test("live themes, computed styles, keyboard dialog, seed, RTL and persistence",
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await select(page, "Design system", "Liquid Glass");
-  await page.reload();
+  await page.goto(new URL("/workbench/", page.url()).toString(), {
+    waitUntil: "domcontentloaded",
+  });
   await expect(
     page.getByRole("combobox", { name: "Color mode", exact: true }),
   ).toHaveText("Dark");
@@ -164,7 +172,9 @@ test("live themes, computed styles, keyboard dialog, seed, RTL and persistence",
   await expect(
     page.getByRole("combobox", { name: "Direction", exact: true }),
   ).toHaveText("LTR");
-  await expect(seed).toHaveValue("#6750a4");
+  await expect
+    .poll(async () => (await seed.inputValue()).toLowerCase())
+    .toBe("#6750a4");
   expect(errors).toEqual([]);
 });
 test("system preference, reduced motion and Liquid Glass fallbacks", async ({
@@ -172,6 +182,7 @@ test("system preference, reduced motion and Liquid Glass fallbacks", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  const browserName = page.context().browser()?.browserType().name();
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("./workbench/");
   await select(page, "Color mode", "System");
@@ -197,8 +208,15 @@ test("system preference, reduced motion and Liquid Glass fallbacks", async ({
       "(backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))",
     ),
   );
+  const supportsReferenceOptics =
+    browserName === "chromium" &&
+    (await page.evaluate(
+      () =>
+        CSS.supports("backdrop-filter", "url(#lq-probe)") ||
+        CSS.supports("-webkit-backdrop-filter", "url(#lq-probe)"),
+    ));
   const solidBackground = "rgb(32, 38, 48)";
-  if (supportsBackdrop) {
+  if (supportsBackdrop && supportsReferenceOptics) {
     await expect(surface).toHaveCSS(
       "backdrop-filter",
       /url\(.*-sdf.*blur\(0\.25px\).*saturate\(1\.1\)/,
@@ -229,6 +247,8 @@ test("system preference, reduced motion and Liquid Glass fallbacks", async ({
       name: "Count: 0",
       includeHidden: true,
     });
+    // Liquefy mounts per-element lenses only while their controls are visible.
+    await button.scrollIntoViewIfNeeded();
     // MUI's foreground stays sharp while the standalone backdrop bends.
     await expect
       .poll(() =>
@@ -236,31 +256,69 @@ test("system preference, reduced motion and Liquid Glass fallbacks", async ({
           (element) => getComputedStyle(element, "::before").backdropFilter,
         ),
       )
-      .toMatch(/url\(.*-dalim/);
+      .toMatch(/url\(.*lq-lens-/);
     await expect(button).toHaveCSS("backdrop-filter", "none");
+    const buttonFilterId = await button.evaluate(
+      (element) =>
+        getComputedStyle(element, "::before").backdropFilter.match(
+          /#([\w-]+)/,
+        )?.[1],
+    );
+    expect(buttonFilterId).toMatch(/^lq-lens-\d+$/);
     await expect(
-      page.locator('filter[id$="-dalim"] feDisplacementMap'),
-    ).toHaveAttribute("scale", "70");
+      page.locator(`filter[id="${buttonFilterId}"] feDisplacementMap`),
+    ).toHaveAttribute("scale", /^(?=.*[1-9])\d*\.?\d+$/);
+  } else if (supportsBackdrop) {
+    await expect(surface).toHaveCSS(
+      "backdrop-filter",
+      "blur(20px) saturate(1.5)",
+    );
+    await expect(menuPaper).toHaveCSS(
+      "backdrop-filter",
+      /blur\(14px\).*saturate\(1\.5\)/,
+    );
+    await expect(appBar).toHaveCSS(
+      "backdrop-filter",
+      "blur(1.5px) saturate(1.4) brightness(1.05)",
+    );
+    await expect(surface).not.toHaveAttribute("data-prismode-sdf");
+    await expect(menuPaper).not.toHaveAttribute("data-liquid-lens");
+    await expect(
+      page.locator('filter[id^="lq-lens-"], filter[id$="-sdf"]'),
+    ).toHaveCount(0);
+    const button = page.getByRole("button", {
+      name: "Count: 0",
+      includeHidden: true,
+    });
+    await button.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        button.evaluate(
+          (element) => getComputedStyle(element, "::before").backdropFilter,
+        ),
+      )
+      .toBe("saturate(1.12) blur(0.35px)");
   } else {
     for (const element of surfaces)
       await expect(element).toHaveCSS("background-color", solidBackground);
   }
 
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setEmulatedMedia", {
-    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
-  });
-  expect(
-    await page.evaluate(
-      () => matchMedia("(prefers-reduced-transparency: reduce)").matches,
-    ),
-  ).toBe(true);
-  for (const element of surfaces) {
-    await expect(element).toHaveCSS("background-color", solidBackground);
-    await expect(element).toHaveCSS("background-image", "none");
-    await expect(element).toHaveCSS("backdrop-filter", "none");
+  if (browserName === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    expect(
+      await page.evaluate(
+        () => matchMedia("(prefers-reduced-transparency: reduce)").matches,
+      ),
+    ).toBe(true);
+    for (const element of surfaces) {
+      await expect(element).toHaveCSS("background-color", solidBackground);
+      await expect(element).toHaveCSS("background-image", "none");
+      await expect(element).toHaveCSS("backdrop-filter", "none");
+    }
   }
-
   await page.emulateMedia({ forcedColors: "active" });
   const systemColors = await page.evaluate(() => {
     const probe = document.createElement("div");
